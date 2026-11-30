@@ -36,6 +36,9 @@ class FakeConnectionsRepository implements ConnectionsRepository {
   /// Who scanned [currentToken]: set it to act as someone scanning it.
   Friend? scannedBy;
 
+  /// How many times the user revoked their QR code.
+  int revocations = 0;
+
   /// Set to make the next calls fail.
   AppFailure? failure;
 
@@ -52,6 +55,14 @@ class FakeConnectionsRepository implements ConnectionsRepository {
       token: token,
       expiresAt: _now().add(BusinessRules.connectionTokenLifetime),
     );
+  }
+
+  @override
+  Future<void> revokeToken() async {
+    _throwIfFailing();
+    revocations++;
+    // Like the server, a scanned token stays: it still tells who scanned it.
+    if (scannedBy == null) currentToken = null;
   }
 
   @override

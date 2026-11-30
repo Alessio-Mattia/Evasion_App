@@ -64,6 +64,10 @@ class SupabaseConnectionsRepository implements ConnectionsRepository {
   });
 
   @override
+  Future<void> revokeToken() =>
+      guard(() => _client.rpc<void>('revoke_connection_token'));
+
+  @override
   Future<void> removeFriend(String friendId) => guard(
     () => _client.rpc<void>('remove_friend', params: {'friend_id': friendId}),
   );

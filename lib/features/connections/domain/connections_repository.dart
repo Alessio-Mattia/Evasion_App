@@ -10,6 +10,13 @@ abstract interface class ConnectionsRepository {
   /// incomplete profile.
   Future<ConnectionToken> createToken();
 
+  /// Stops the user's QR code from working at once, unless it was already
+  /// scanned: call it when the QR code leaves the screen, so that nobody
+  /// connects while the user does not see it. A scan of it then fails like
+  /// an expired one. A scanned token, and the friendship it made, stay.
+  /// Revoking again, or without a token, does nothing.
+  Future<void> revokeToken();
+
   /// Makes the user and the owner of the scanned QR code friends, from the
   /// text of the QR code.
   ///
