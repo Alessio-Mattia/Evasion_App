@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(39);
+select plan(54);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice organizes a picnic, open to 3 people, and a dinner on request for 2.
@@ -191,6 +191,13 @@ select is(pg_temp.join('dave', 'dinner'), 'pending',
   'an event on request waits for the organizer');
 select is(pg_temp.notifications('alice'), 'event_request Dîner',
   'the organizer is told');
+
+select pg_temp.try('dave', format('select public.leave_event(%L)',
+  pg_temp.kept('dinner')));
+select pg_temp.join('dave', 'dinner');
+
+select is(pg_temp.notifications('alice'), 'event_request Dîner',
+  'asking again before the organizer read it does not tell them again');
 select is(pg_temp.seen('dave', 'dinner', 'is_exact_place'), 'false',
   'a pending request does not show the exact place');
 select is(pg_temp.members('alice', 'dinner'), 'Alice accepted, Dave pending',
@@ -236,6 +243,8 @@ select is(
   'error P0002',
   'there is no request to refuse anymore'
 );
+select is(pg_temp.join('frank', 'dinner'), 'error P0002',
+  'someone refused cannot ask again, and is not told why');
 
 -- Removing and leaving --------------------------------------------------------
 
@@ -247,6 +256,8 @@ select is(
 );
 select is(pg_temp.notifications('carol'), 'event_removed Pique-nique',
   'who is told neutrally');
+select is(pg_temp.join('carol', 'picnic'), 'error P0002',
+  'someone removed cannot join again, and is not told why');
 select is(
   pg_temp.try('alice', format('select public.remove_member(%L, %L)',
     pg_temp.kept('picnic'), pg_temp.user_id('alice'))),
@@ -271,6 +282,53 @@ select is(pg_temp.seen('eve', 'picnic', 'has_blocked_participant'), 'false',
 select is(pg_temp.members('bob', 'picnic'),
   'Alice accepted, Bob accepted, Eve accepted',
   'inside the event, members see each other, blocks aside');
+select is(pg_temp.notifications('bob'),
+  'event_blocked_member_joined Pique-nique',
+  'Bob, already a member, is told that someone he blocked joined');
+select is(pg_temp.notifications('eve'), 'none',
+  'Eve is told nothing');
+select is(
+  pg_temp.value_as('bob',
+    $$select count(*) from public.my_notifications()
+      where kind = 'event_blocked_member_joined' and user_id is null
+        and display_name is null$$),
+  '1',
+  'the app reads it, without a person'
+);
+
+-- A brunch on request by Dave. Frank blocked Eve too.
+delete from public.notifications;
+insert into public.blocks (blocker_id, blocked_id)
+values (pg_temp.user_id('frank'), pg_temp.user_id('eve'));
+select pg_temp.create('dave', 'brunch', 'Brunch', 'on_request', null);
+
+select pg_temp.join('bob', 'brunch');
+select pg_temp.try('dave', format('select public.accept_request(%L, %L)',
+  pg_temp.kept('brunch'), pg_temp.user_id('bob')));
+-- Frank asked an hour ago, before Eve.
+select pg_temp.join('frank', 'brunch');
+update public.group_members set joined_at = now() - interval '1 hour'
+where user_id = pg_temp.user_id('frank') and group_id = pg_temp.kept('brunch');
+select pg_temp.join('eve', 'brunch');
+select pg_temp.try('dave', format('select public.accept_request(%L, %L)',
+  pg_temp.kept('brunch'), pg_temp.user_id('eve')));
+
+select is(pg_temp.notifications('bob'),
+  'event_accepted Brunch, event_blocked_member_joined Brunch',
+  'a member is told when someone they blocked is accepted');
+select is(pg_temp.notifications('eve'), 'event_accepted Brunch',
+  'the person accepted learns nothing about blocks');
+select is(pg_temp.notifications('frank'), 'none',
+  'a pending requester is not told yet');
+
+select pg_temp.try('dave', format('select public.accept_request(%L, %L)',
+  pg_temp.kept('brunch'), pg_temp.user_id('frank')));
+
+select is(pg_temp.notifications('frank'),
+  'event_accepted Brunch, event_blocked_member_joined Brunch',
+  'accepted, Frank is told that someone he blocked joined while he waited');
+
+delete from public.notifications;
 
 -- Changes ---------------------------------------------------------------------
 
@@ -324,6 +382,29 @@ select is(
 );
 select is(pg_temp.seen('bob', 'picnic', 'my_role'), 'organizer',
   'who organizes it from now on');
+select is(
+  (select group_title from public.notifications
+   where user_id = pg_temp.user_id('bob') and kind = 'event_handed_over'),
+  'Grand pique-nique',
+  'and is told'
+);
+select is(pg_temp.seen('eve', 'picnic', 'my_status'), 'accepted',
+  'a member keeps the event, though its new organizer blocked them');
+select is(pg_temp.join('eve', 'picnic'), 'accepted',
+  'and still stands in it');
+
+select pg_temp.try('bob', format(
+  'select public.update_event(%L, %L, null, %L, %L, 3, 46.5191, 6.5668,
+     46.5191, 6.5668, now() + interval %L)',
+  pg_temp.kept('picnic'), 'Grand pique-nique', 'food', 'open', '4 days'));
+
+select is(
+  pg_temp.value_as('eve',
+    $$select count(*) from public.my_notifications()
+      where kind = 'event_changed' and display_name is null$$),
+  '1',
+  'a change by an organizer hidden elsewhere is read, without the person'
+);
 
 select pg_temp.create('frank', 'alone', 'Seul', 'open', null);
 select pg_temp.try('frank', format('select public.leave_event(%L)',
@@ -343,6 +424,12 @@ select is(
   (select organizer_id from public.groups where id = pg_temp.kept('tea')),
   pg_temp.user_id('dave'),
   'deleting an account hands its events over'
+);
+select is(
+  (select group_title from public.notifications
+   where user_id = pg_temp.user_id('dave') and kind = 'event_handed_over'),
+  'Thé',
+  'to someone who is told'
 );
 
 -- Time ------------------------------------------------------------------------

@@ -49,6 +49,10 @@ class FakeEventsRepository implements EventsRepository {
   /// some to act as people who joined, or asked to.
   final Map<String, List<EventMember>> members = {};
 
+  /// Ids of the events the user was removed from, or refused: as on the
+  /// server, joining them again fails as if they could not be seen.
+  final Set<String> excludedFrom = {};
+
   /// Set to make the next calls fail.
   AppFailure? failure;
 
@@ -58,7 +62,9 @@ class FakeEventsRepository implements EventsRepository {
   Future<MembershipStatus> joinEvent(String eventId) async {
     _throwIfFailing();
     final event = events[eventId];
-    if (event == null || !event.visibleUntil.isAfter(_now())) {
+    if (event == null ||
+        !event.visibleUntil.isAfter(_now()) ||
+        excludedFrom.contains(eventId)) {
       throw const NotFoundFailure();
     }
     final current = event.myStatus;

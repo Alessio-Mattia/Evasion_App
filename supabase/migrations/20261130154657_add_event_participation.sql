@@ -7,12 +7,17 @@
 --   not notified);
 -- - an event can be joined until it leaves the map, also once started;
 -- - anyone leaves at any time; the organizer removes members, who are told
---   neutrally;
+--   neutrally; someone removed, or whose request was refused, cannot join
+--   that event again nor ask again, and is not told why;
 -- - an organizer who leaves, or deletes their account, hands the event over
---   to the member who arrived first; alone, the event is deleted;
+--   to the member who arrived first, who is told; alone, the event is
+--   deleted;
 -- - inside an event, blocks do not apply: members see each other there, and
---   nowhere else. Before joining, the app warns when someone the user
---   blocked takes part (never the other way round).
+--   nowhere else (hiding the event instead would let anyone keep someone
+--   out of events just by blocking them). Whoever blocked someone always
+--   knows when the two are members together: warned before joining, or
+--   told when the blocked person becomes a member after them. Never the
+--   other way round.
 
 -- Notifications about events -------------------------------------------------
 
@@ -28,12 +33,25 @@ alter table public.notifications add constraint notifications_kind_check
     -- To the organizer; other_user_id asked to join.
     'event_request',
     -- From the organizer (other_user_id) to a member or a requester.
-    'event_accepted', 'event_changed', 'event_cancelled', 'event_removed'
+    'event_accepted', 'event_changed', 'event_cancelled', 'event_removed',
+    -- Without other_user_id: to a member, someone they blocked became a
+    -- member too (who, they see in the member list); to the member who
+    -- now organizes an event, its organizer having left.
+    'event_blocked_member_joined', 'event_handed_over'
   ));
 alter table public.notifications add constraint notifications_event_title
   check ((kind like 'event\_%') = (group_title is not null));
 
--- As in create_likes, with the event concerned.
+alter table public.notifications alter column other_user_id drop not null;
+alter table public.notifications add constraint notifications_other_user
+  check (
+    (other_user_id is null)
+    = (kind in ('event_blocked_member_joined', 'event_handed_over'))
+  );
+
+-- As in create_likes, with the event concerned. user_id, display_name and
+-- avatar_path are null for a notification about an event without a person,
+-- or whose person the user cannot see elsewhere.
 drop function public.my_notifications();
 
 create function public.my_notifications()
@@ -64,10 +82,14 @@ as $$
     notification.group_id,
     notification.group_title
   from public.notifications as notification
-  cross join lateral public.get_public_profile(
+  left join lateral public.get_public_profile(
     notification.other_user_id
-  ) as person
+  ) as person on true
   where notification.user_id = (select auth.uid())
+    -- Blocks hide the person, and with them a notification about a like.
+    -- One about an event stays, without the person when hidden: inside an
+    -- event, blocks do not apply, and some kinds have no person.
+    and (person.id is not null or notification.kind like 'event\_%')
   order by notification.created_at desc
   limit 100;
 $$;
@@ -103,11 +125,58 @@ revoke all on function private.notify_event_members(
   public.groups, text, boolean
 ) from public;
 
+-- newcomer just became an accepted member of event: the accepted members
+-- who blocked them are told, except actor (who made it happen, knowing it).
+-- newcomer learns nothing.
+create function private.notify_blockers_of_newcomer(
+  event public.groups,
+  newcomer uuid,
+  actor uuid
+)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.notifications (user_id, kind, group_id, group_title)
+  select member.user_id, 'event_blocked_member_joined', event.id, event.title
+  from public.group_members as member
+  join public.blocks as block
+    on block.blocker_id = member.user_id and block.blocked_id = newcomer
+  where member.group_id = event.id
+    and member.status = 'accepted'
+    and member.user_id not in (newcomer, actor);
+$$;
+
+revoke all on function private.notify_blockers_of_newcomer(
+  public.groups, uuid, uuid
+) from public;
+
+-- Who cannot come back ---------------------------------------------------------
+
+-- People removed from an event, or whose request was refused: they cannot
+-- join it nor ask again, and are told nothing more than for an event they
+-- cannot see. Kept as long as the event.
+create table public.group_exclusions (
+  group_id uuid not null references public.groups (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  excluded_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+
+alter table public.group_exclusions enable row level security;
+revoke all on public.group_exclusions from anon, authenticated;
+
+-- Written and read through the functions below only.
+create policy "Group exclusions are not accessible from the app"
+  on public.group_exclusions for all to anon, authenticated
+  using (false) with check (false);
+
 -- Handing over ---------------------------------------------------------------
 
 -- The organizer of event_id goes: the accepted member who arrived first
--- organizes it from now on. Alone, the event is deleted, and its pending
--- requesters are told it is cancelled.
+-- organizes it from now on, and is told. Alone, the event is deleted, and
+-- its pending requesters are told it is cancelled.
 create function private.hand_over_event(event_id uuid)
 returns void
 language plpgsql
@@ -147,6 +216,8 @@ begin
   update public.groups as changed
   set organizer_id = next_organizer
   where changed.id = event_id;
+  insert into public.notifications (user_id, kind, group_id, group_title)
+  values (next_organizer, 'event_handed_over', event_id, event.title);
 end;
 $$;
 
@@ -197,12 +268,14 @@ $$;
 revoke all on function private.event_participants(uuid) from public;
 
 -- Joins event_id and returns where the user stands: accepted at once for an
--- open event, pending for one on request (its organizer is told). Joining
+-- open event (the members who blocked the user are told), pending for one
+-- on request (its organizer is told, once until they read it). Joining
 -- again returns where they stand. Only while it is on the map.
 --
 -- Fails with:
 -- - insufficient_privilege for an incomplete profile;
--- - no_data_found when the user cannot see it, or it is over;
+-- - no_data_found when the user cannot see it, it is over, or they were
+--   removed from it or refused;
 -- - program_limit_exceeded when an open event is full.
 create function public.join_event(event_id uuid)
 returns public.group_member_status
@@ -229,6 +302,15 @@ begin
     and (
       existing.organizer_id = me
       or private.can_view_profile(existing.organizer_id)
+      -- An event handed over to someone blocked stays the user's.
+      or exists (
+        select 1 from public.group_members as member
+        where member.group_id = existing.id and member.user_id = me
+      )
+    )
+    and not exists (
+      select 1 from public.group_exclusions as excluded
+      where excluded.group_id = existing.id and excluded.user_id = me
     )
   for update;
   if event.id is null then
@@ -246,9 +328,21 @@ begin
   if event.join_mode = 'on_request' then
     insert into public.group_members (group_id, user_id, status)
     values (event_id, me, 'pending');
-    insert into public.notifications (user_id, kind, other_user_id, group_id,
-      group_title)
-    values (event.organizer_id, 'event_request', me, event_id, event.title);
+    -- Asking, withdrawing and asking again tells the organizer only once
+    -- until they read it.
+    if not exists (
+      select 1 from public.notifications as told
+      where told.user_id = event.organizer_id
+        and told.kind = 'event_request'
+        and told.other_user_id = me
+        and told.group_id = event_id
+        and told.read_at is null
+    ) then
+      insert into public.notifications (user_id, kind, other_user_id,
+        group_id, group_title)
+      values (event.organizer_id, 'event_request', me, event_id,
+        event.title);
+    end if;
     return 'pending';
   end if;
 
@@ -262,6 +356,7 @@ begin
 
   insert into public.group_members (group_id, user_id)
   values (event_id, me);
+  perform private.notify_blockers_of_newcomer(event, me, me);
   return 'accepted';
 end;
 $$;
@@ -321,8 +416,11 @@ $$;
 
 revoke all on function private.my_event(uuid) from public;
 
--- Accepts the request of user_id, who is told. Fails with no_data_found
--- without such a request or event, and program_limit_exceeded when full.
+-- Accepts the request of user_id, who is told. The members who blocked them
+-- are told too, and they are, if someone they blocked became a member while
+-- they waited (they were warned only about those there when they asked).
+-- Fails with no_data_found without such a request or event, and
+-- program_limit_exceeded when full.
 create function public.accept_request(event_id uuid, user_id uuid)
 returns void
 language plpgsql
@@ -332,13 +430,14 @@ as $$
 #variable_conflict use_variable
 declare
   event public.groups := private.my_event(event_id);
+  asked_at timestamptz;
 begin
-  if not exists (
-    select 1 from public.group_members as member
-    where member.group_id = event_id
-      and member.user_id = user_id
-      and member.status = 'pending'
-  ) then
+  select member.joined_at into asked_at
+  from public.group_members as member
+  where member.group_id = event_id
+    and member.user_id = user_id
+    and member.status = 'pending';
+  if asked_at is null then
     raise exception 'no such request'
       using errcode = 'no_data_found';
   end if;
@@ -359,11 +458,28 @@ begin
     group_title)
   values (user_id, 'event_accepted', event.organizer_id, event_id,
     event.title);
+
+  perform private.notify_blockers_of_newcomer(event, user_id,
+    event.organizer_id);
+
+  if exists (
+    select 1
+    from public.group_members as member
+    join public.blocks as block
+      on block.blocked_id = member.user_id and block.blocker_id = user_id
+    where member.group_id = event_id
+      and member.status = 'accepted'
+      and member.joined_at > asked_at
+      and member.user_id <> user_id
+  ) then
+    insert into public.notifications (user_id, kind, group_id, group_title)
+    values (user_id, 'event_blocked_member_joined', event_id, event.title);
+  end if;
 end;
 $$;
 
--- Refuses the request of user_id, who is not told. Fails with no_data_found
--- without such a request or event.
+-- Refuses the request of user_id, who is not told and cannot ask again.
+-- Fails with no_data_found without such a request or event.
 create function public.refuse_request(event_id uuid, user_id uuid)
 returns void
 language plpgsql
@@ -381,11 +497,14 @@ begin
     raise exception 'no such request'
       using errcode = 'no_data_found';
   end if;
+
+  insert into public.group_exclusions (group_id, user_id)
+  values (event_id, user_id);
 end;
 $$;
 
--- Removes the member user_id, who is told neutrally. Fails with
--- no_data_found without such a member or event.
+-- Removes the member user_id, who is told neutrally and cannot join again.
+-- Fails with no_data_found without such a member or event.
 create function public.remove_member(event_id uuid, user_id uuid)
 returns void
 language plpgsql
@@ -405,6 +524,9 @@ begin
     raise exception 'no such member'
       using errcode = 'no_data_found';
   end if;
+
+  insert into public.group_exclusions (group_id, user_id)
+  values (event_id, user_id);
 
   insert into public.notifications (user_id, kind, other_user_id, group_id,
     group_title)
@@ -550,7 +672,8 @@ $$;
 -- Reading, with the warning about blocks ----------------------------------------
 
 -- As in create_events, and whether someone the user blocked is an accepted
--- member (never whether someone blocked the user).
+-- member (never whether someone blocked the user). An event the user is in
+-- stays visible to them whoever organizes it.
 drop function public.event_details(uuid);
 drop function private.visible_events();
 
@@ -622,6 +745,9 @@ as $$
     and (
       event.organizer_id = (select auth.uid())
       or private.can_view_profile(event.organizer_id)
+      -- An event the user is in stays theirs, even handed over to someone
+      -- blocked: inside an event, blocks do not apply.
+      or mine.status is not null
     )
     and (event.visible_until > now() or mine.status = 'accepted');
 $$;

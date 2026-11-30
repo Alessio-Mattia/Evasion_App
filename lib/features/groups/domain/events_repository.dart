@@ -54,7 +54,8 @@ abstract interface class EventsRepository {
   /// `Event.hasBlockedParticipant` to warn the user.
   ///
   /// Fails with:
-  /// - `NotFoundFailure` when the user cannot see it, or it is over;
+  /// - `NotFoundFailure` when the user cannot see it, it is over, or they
+  ///   were removed from it or refused (never said, to them);
   /// - `LimitReachedFailure` when an open event is full;
   /// - `PermissionDeniedFailure` for an incomplete profile.
   Future<MembershipStatus> joinEvent(String eventId);
@@ -69,12 +70,12 @@ abstract interface class EventsRepository {
   /// organize the event, and `LimitReachedFailure` when it is full.
   Future<void> acceptRequest(String eventId, String userId);
 
-  /// The organizer refuses the request of [userId], who is not told. Fails
-  /// with `NotFoundFailure` without such a request.
+  /// The organizer refuses the request of [userId], who is not told and
+  /// cannot ask again. Fails with `NotFoundFailure` without such a request.
   Future<void> refuseRequest(String eventId, String userId);
 
-  /// The organizer removes the member [userId], who is told neutrally.
-  /// Fails with `NotFoundFailure` without such a member.
+  /// The organizer removes the member [userId], who is told neutrally and
+  /// cannot join again. Fails with `NotFoundFailure` without such a member.
   Future<void> removeMember(String eventId, String userId);
 
   /// The members of [eventId], the organizer first, then by arrival; the
