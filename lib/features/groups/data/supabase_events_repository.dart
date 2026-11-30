@@ -95,6 +95,53 @@ class SupabaseEventsRepository implements EventsRepository {
     return event;
   });
 
+  @override
+  Future<MembershipStatus> joinEvent(String eventId) => guard(() async {
+    final status = await _client.rpc<String>(
+      'join_event',
+      params: {'event_id': eventId},
+    );
+    return MembershipStatus.values.byName(status);
+  });
+
+  @override
+  Future<void> leaveEvent(String eventId) => guard(
+    () => _client.rpc<void>('leave_event', params: {'event_id': eventId}),
+  );
+
+  @override
+  Future<void> acceptRequest(String eventId, String userId) =>
+      _decide('accept_request', eventId, userId);
+
+  @override
+  Future<void> refuseRequest(String eventId, String userId) =>
+      _decide('refuse_request', eventId, userId);
+
+  @override
+  Future<void> removeMember(String eventId, String userId) =>
+      _decide('remove_member', eventId, userId);
+
+  @override
+  Future<List<EventMember>> fetchMembers(String eventId) => guard(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'event_members',
+      params: {'event_id': eventId},
+    );
+    // Already sorted by the server.
+    return [
+      for (final row in rows.cast<Map<String, dynamic>>())
+        ?eventMemberFromRow(row),
+    ];
+  });
+
+  /// An organizer's decision about [userId] in [eventId].
+  Future<void> _decide(String function, String eventId, String userId) => guard(
+    () => _client.rpc<void>(
+      function,
+      params: {'event_id': eventId, 'user_id': userId},
+    ),
+  );
+
   Map<String, Object?> _params(EventDraft draft, GeoPoint devicePosition) => {
     'title': draft.trimmedTitle,
     'description': draft.trimmedDescription,
