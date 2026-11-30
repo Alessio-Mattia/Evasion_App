@@ -236,6 +236,28 @@ abstract final class BusinessRules {
   /// Accepted post photo formats. Also enforced in SQL (post-photos bucket).
   static const List<String> postPhotoMimeTypes = avatarMimeTypes;
 
+  // Moderation
+  //
+  // Anyone can report a profile, a post or a message they see. A reported
+  // post or message disappears for whoever reported it; a reported profile
+  // does not, the app offers to block the person instead.
+
+  /// Optional details of a report, counted in code points once trimmed.
+  /// Also enforced in SQL (report_content).
+  static const int reportDetailsMaxLength = 500;
+
+  /// Reports a user can send in 24 hours, against abuse.
+  /// Also enforced in SQL (report_content).
+  static const int reportsPerDayMax = 20;
+
+  /// Different people reporting a post hide it for everyone but its author,
+  /// until a review. Also enforced in SQL (report_content).
+  static const int postReportsBeforeHidden = 3;
+
+  /// How long reports are kept, also after the accounts are deleted.
+  /// Also enforced in SQL (purge_old_reports).
+  static const Duration reportRetention = Duration(days: 365);
+
   // Map
 
   /// Largest area the map can ask posts for, in metres on each side: zoomed
