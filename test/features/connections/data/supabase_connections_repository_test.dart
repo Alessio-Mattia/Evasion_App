@@ -170,6 +170,15 @@ void main() {
     expect(friends.map((friend) => friend.displayName), ['Léa', 'Noah']);
   });
 
+  test('revokeToken calls revoke_connection_token', () async {
+    answer = (_) => (status: 204, body: null);
+
+    await repository.revokeToken();
+
+    expect(requests.single.method, 'POST');
+    expect(requests.single.uri.path, '/rest/v1/rpc/revoke_connection_token');
+  });
+
   test('removeFriend sends the id of the friend', () async {
     answer = (_) => (status: 204, body: null);
 
