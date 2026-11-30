@@ -209,6 +209,13 @@ abstract final class BusinessRules {
   /// Also enforced in SQL (scan_connection_token).
   static const int connectionMaxDistanceMeters = 500;
 
+  /// How long before its token expires the QR code on screen is renewed, so
+  /// that a scan never reaches the server with an expired one.
+  static const Duration connectionTokenRenewMargin = Duration(seconds: 20);
+
+  /// How often the screen showing the QR code asks who scanned it.
+  static const Duration connectionScanPollInterval = Duration(seconds: 3);
+
   // Likes and matches
   //
   // A like is secret, between friends only, and revealed to the other by a
@@ -231,6 +238,16 @@ abstract final class BusinessRules {
   /// Also enforced in SQL (send_message). Counted in code points, like the
   /// texts above.
   static const int messageMaxLength = 2000;
+
+  /// Messages loaded at once in a conversation, the most recent first; older
+  /// ones come page by page. App side only.
+  static const int messagesPageSize = 50;
+
+  /// How long after the live connection to the messages is up it reports it
+  /// again, so that the app reloads the latest messages once more: right
+  /// after Realtime wakes up, a message sent within a few seconds is never
+  /// delivered (measured locally: under 3 s). App side only.
+  static const Duration liveMessagesCatchUpDelay = Duration(seconds: 5);
 
   // Posts
 
@@ -275,6 +292,28 @@ abstract final class BusinessRules {
   /// Accepted post photo formats. Also enforced in SQL (post-photos bucket).
   static const List<String> postPhotoMimeTypes = avatarMimeTypes;
 
+  // Moderation
+  //
+  // Anyone can report a profile, a post or a message they see. A reported
+  // post or message disappears for whoever reported it; a reported profile
+  // does not, the app offers to block the person instead.
+
+  /// Optional details of a report, counted in code points once trimmed.
+  /// Also enforced in SQL (report_content).
+  static const int reportDetailsMaxLength = 500;
+
+  /// Reports a user can send in 24 hours, against abuse.
+  /// Also enforced in SQL (report_content).
+  static const int reportsPerDayMax = 20;
+
+  /// Different people reporting a post hide it for everyone but its author,
+  /// until a review. Also enforced in SQL (report_content).
+  static const int postReportsBeforeHidden = 3;
+
+  /// How long reports are kept, also after the accounts are deleted.
+  /// Also enforced in SQL (purge_old_reports).
+  static const Duration reportRetention = Duration(days: 365);
+
   // Map
 
   /// Largest area the map can ask posts for, in metres on each side: zoomed
@@ -298,6 +337,5 @@ abstract final class BusinessRules {
 
   /// Radius of the area drawn for a blurred post: it covers its whole grid
   /// cell (half its diagonal), wherever the post really is. App side only.
-  static const double mapFuzzyAreaRadiusMeters =
-      postFuzzyCellSizeMeters * 0.71;
+  static const double mapFuzzyAreaRadiusMeters = postFuzzyCellSizeMeters * 0.71;
 }
