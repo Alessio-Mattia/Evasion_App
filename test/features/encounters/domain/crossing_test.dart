@@ -12,6 +12,7 @@ Map<String, dynamic> row([Map<String, dynamic> changes = const {}]) => {
   'crossed_at': '2026-11-26T14:00:00+00:00',
   'latitude': 46.5194,
   'longitude': 6.5672,
+  'distance_m': 20,
   ...changes,
 };
 
@@ -27,6 +28,14 @@ void main() {
     expect(crossing.isStudentVerified, isTrue);
     expect(crossing.crossedAt, DateTime.utc(2026, 11, 26, 14));
     expect((crossing.latitude, crossing.longitude), (46.5194, 6.5672));
+    expect(crossing.distanceMeters, 20);
+  });
+
+  test('a crossing recorded before distances has none', () {
+    expect(crossingFromRow(row({'distance_m': null}))!.distanceMeters, isNull);
+
+    final withoutColumn = row()..remove('distance_m');
+    expect(crossingFromRow(withoutColumn)!.distanceMeters, isNull);
   });
 
   test('accepts whole numbers as coordinates, and no photo', () {

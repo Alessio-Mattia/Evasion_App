@@ -155,6 +155,11 @@ abstract final class BusinessRules {
   /// Also enforced in SQL (my_crossings).
   static const Duration crossingTimeRounding = Duration(minutes: 30);
 
+  /// How close two people came is rounded to a multiple of this, and never
+  /// shown under it: never a precise distance. The smallest distance during
+  /// the hour of the crossing. Also enforced in SQL (detect_crossings).
+  static const int crossingDistanceRoundingMeters = 10;
+
   // Connections
   //
   // Meeting in person, one person scans the other's QR code: the two become

@@ -9,6 +9,7 @@ Crossing testCrossing({
   String id = 'crossing-1',
   String name = 'Noah',
   DateTime? crossedAt,
+  int? distanceMeters = 20,
 }) => Crossing(
   id: id,
   userId: 'user-$id',
@@ -18,6 +19,7 @@ Crossing testCrossing({
   crossedAt: crossedAt ?? DateTime.utc(2026, 11, 26, 14),
   latitude: 46.5191,
   longitude: 6.5668,
+  distanceMeters: distanceMeters,
 );
 
 /// In-memory crossings of the signed-in user, for tests of controllers and
