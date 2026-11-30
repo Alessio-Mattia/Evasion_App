@@ -92,6 +92,45 @@ abstract final class BusinessRules {
   /// bucket).
   static const List<String> profilePhotoMimeTypes = avatarMimeTypes;
 
+  // Events
+  //
+  // A public group shown on the map. Everyone sees a fuzzy zone; only the
+  // accepted members see the exact place. All enforced in SQL too
+  // (create_events).
+
+  /// Counted in code points once trimmed.
+  static const int eventTitleMaxLength = 60;
+
+  /// Optional; counted in code points once trimmed.
+  static const int eventDescriptionMaxLength = 500;
+
+  /// The optional maximum of participants, organizer included, is within
+  /// these.
+  static const int eventParticipantsMin = 2;
+  static const int eventParticipantsMax = 100;
+
+  /// An event starts in the future, at most this far ahead.
+  static const Duration eventMaxAdvance = Duration(days: 30);
+
+  /// An event with an end lasts at most this long. Without an end, it is on
+  /// the map until midnight of the day it starts, in [eventTimeZone].
+  static const Duration eventMaxDuration = Duration(days: 7);
+
+  /// Its place is at most this far from the phone, in metres: farther than
+  /// for posts, as events are often planned ahead and elsewhere.
+  static const int eventPlaceMaxDistanceMeters = 50000;
+
+  /// Upcoming events a user can organize at once.
+  static const int upcomingEventsMax = 3;
+
+  /// After its end, the group stays this long for its members, then it is
+  /// deleted.
+  static const Duration eventKeptAfterEnd = Duration(days: 7);
+
+  /// The day of an event without an end ends at midnight here: the time zone
+  /// of the launch campus, until each phone's own is used.
+  static const String eventTimeZone = 'Europe/Zurich';
+
   // Encounters
 
   /// Default detection radius of a new user, editable in the settings.
