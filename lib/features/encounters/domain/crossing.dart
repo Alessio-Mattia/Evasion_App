@@ -29,11 +29,12 @@ abstract class Crossing with _$Crossing {
     /// Path in the `avatars` bucket.
     String? avatarPath,
 
-    /// How close the two came during the hour of the crossing, in metres:
-    /// rounded to `BusinessRules.crossingDistanceRoundingMeters` and never
-    /// under it. Null for older crossings. GPS is off by a few dozen metres:
-    /// "about 20 m", never a proof of a meetup.
-    int? distanceMeters,
+    /// How close the two came during the hour of the crossing: less than
+    /// this many metres, one of `BusinessRules.crossingDistanceBandsMeters`.
+    /// Null while that hour goes on and for older crossings. GPS is off by a
+    /// few dozen metres: never a proof of a meetup. Crossings are never
+    /// sorted by it.
+    int? distanceBelowMeters,
   }) = _Crossing;
 }
 
@@ -54,6 +55,6 @@ Crossing? crossingFromRow(Map<String, dynamic> row) {
     latitude: (row['latitude'] as num).toDouble(),
     longitude: (row['longitude'] as num).toDouble(),
     avatarPath: row['avatar_path'] as String?,
-    distanceMeters: row['distance_m'] as int?,
+    distanceBelowMeters: row['distance_below_m'] as int?,
   );
 }

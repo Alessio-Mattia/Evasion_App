@@ -1,9 +1,12 @@
 -- How close two people came when they crossed (#68): the smallest distance
--- between their positions during the hour of the crossing, rounded to 10 m
--- and never under 10 m (BusinessRules.crossingDistanceRoundingMeters). Being
--- within each other's radius is already known; nothing more precise is
--- exposed. The QR code connection remains the proof of a real meetup: GPS is
--- off by 5 to 30 m, and the two positions can be up to 3 minutes apart.
+-- between their positions during the hour of the crossing. It is kept
+-- rounded to 10 m (BusinessRules.crossingDistanceRoundingMeters), but never
+-- read as such: my_crossings shows only a band ("less than 50 m", "less than
+-- 100 m"...), and only once the hour of the crossing is over. Someone faking
+-- their GPS could otherwise walk around and watch the distance drop ("hot or
+-- cold") to find the other person. The QR code connection remains the proof
+-- of a real meetup: GPS is off by 5 to 30 m, and the two positions can be up
+-- to 3 minutes apart.
 
 -- Null for the crossings recorded before this migration.
 alter table public.crossings
@@ -111,7 +114,27 @@ as $$
   );
 $$;
 
--- my_crossings, with the distance as a last column. A function cannot change
+-- The band shown for a distance: its upper bound, in metres
+-- (BusinessRules.crossingDistanceBandsMeters). The largest one is the
+-- largest radius, so every crossing fits in a band.
+create function private.crossing_distance_band(distance_m integer)
+returns integer
+language sql
+immutable
+-- Null for a crossing without a distance (least() would ignore the null).
+strict
+set search_path = ''
+as $$
+  select min(band)
+  from unnest(array[50, 100, 200, 500, 1000, 2000, 5000]) as band
+  where band >= least(distance_m, 5000);
+$$;
+
+revoke all on function private.crossing_distance_band(integer) from public;
+
+-- my_crossings, with the distance band as a last column: null while the hour
+-- of the crossing goes on (BusinessRules.crossingRepeatInterval), since the
+-- distance can still drop, and for older crossings. A function cannot change
 -- the columns it returns in place: it is dropped and created again, with its
 -- access rules. Apps that do not know the column ignore it.
 drop function public.my_crossings();
@@ -127,7 +150,7 @@ returns table (
   crossed_at timestamptz,
   latitude double precision,
   longitude double precision,
-  distance_m integer
+  distance_below_m integer
 )
 language sql
 stable
@@ -148,7 +171,10 @@ as $$
     ),
     extensions.st_y(crossing.zone::extensions.geometry),
     extensions.st_x(crossing.zone::extensions.geometry),
-    crossing.distance_m
+    case
+      when crossing.crossed_at <= now() - interval '1 hour'
+      then private.crossing_distance_band(crossing.distance_m)
+    end
   from public.crossings as crossing
   cross join lateral public.get_public_profile(
     case

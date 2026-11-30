@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(40);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice (woman, 26) reports her position at the EPFL. Around her:
@@ -295,9 +295,44 @@ select isnt(
   'the place shown is not the precise point'
 );
 select is(
-  (select distance_m from public.my_crossings()),
-  20,
-  'a user reads how close they came'
+  (select distance_below_m from public.my_crossings()),
+  50,
+  'a user reads how close they came, as a band: 20 m is less than 50 m'
+);
+
+reset role;
+update public.crossings set crossed_at = now() - interval '30 minutes';
+select pg_temp.act_as(pg_temp.user_id('alice'));
+
+select is(
+  (select distance_below_m from public.my_crossings()),
+  null,
+  'no distance while the hour of the crossing goes on: it could still drop'
+);
+
+reset role;
+update public.crossings
+set crossed_at = now() - interval '61 minutes', distance_m = 80;
+select pg_temp.act_as(pg_temp.user_id('alice'));
+
+select is(
+  (select distance_below_m from public.my_crossings()),
+  100,
+  'once the hour is over, 80 m is shown as less than 100 m'
+);
+
+reset role;
+
+select results_eq(
+  $$select private.crossing_distance_band(distance)
+    from unnest(array[10, 12, 50, 60, 4990, 5000]) as distance$$,
+  $$values (50), (50), (50), (100), (5000), (5000)$$,
+  'each distance falls in the smallest band that holds it'
+);
+select is(
+  private.crossing_distance_band(null),
+  null,
+  'a crossing without a distance has no band'
 );
 
 select pg_temp.act_as(pg_temp.user_id('bob'));
