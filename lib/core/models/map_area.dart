@@ -10,9 +10,10 @@ import 'package:evasion/core/models/geo_point.dart';
 /// server.
 const double _metersPerDegree = 111700;
 
-/// Whether the map may ask for the posts of [area]: its corners are in
-/// order, and it is at most `BusinessRules.mapFeedMaxAreaSideMeters` on each
-/// side, as the server requires. Zoomed out further, the map shows no posts.
+/// Whether the map may ask for the posts or the events of [area]: its
+/// corners are in order, and it is at most
+/// `BusinessRules.mapFeedMaxAreaSideMeters` on each side, as the server
+/// requires. Zoomed out further, the map shows nothing.
 bool isValidMapArea(GeoBounds area) {
   final (:southWest, :northEast) = area;
   if (southWest.latitude >= northEast.latitude ||

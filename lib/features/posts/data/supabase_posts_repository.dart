@@ -1,9 +1,9 @@
 import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/errors/failure_mapper.dart';
 import 'package:evasion/core/models/geo_point.dart';
+import 'package:evasion/core/models/map_area.dart';
 import 'package:evasion/core/photos/photo_file.dart';
 import 'package:evasion/core/supabase/supabase_client_provider.dart';
-import 'package:evasion/features/posts/domain/map_area.dart';
 import 'package:evasion/features/posts/domain/post.dart';
 import 'package:evasion/features/posts/domain/post_draft.dart';
 import 'package:evasion/features/posts/domain/posts_repository.dart';

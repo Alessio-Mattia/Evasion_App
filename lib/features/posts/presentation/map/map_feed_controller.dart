@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/models/geo_point.dart';
+import 'package:evasion/core/models/map_area.dart';
 import 'package:evasion/features/posts/data/supabase_posts_repository.dart';
-import 'package:evasion/features/posts/domain/map_area.dart';
 import 'package:evasion/features/posts/domain/post.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

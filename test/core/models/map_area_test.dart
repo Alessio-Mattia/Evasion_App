@@ -1,5 +1,5 @@
 import 'package:evasion/core/models/geo_point.dart';
-import 'package:evasion/features/posts/domain/map_area.dart';
+import 'package:evasion/core/models/map_area.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 GeoBounds area(double minLat, double minLng, double maxLat, double maxLng) => (
