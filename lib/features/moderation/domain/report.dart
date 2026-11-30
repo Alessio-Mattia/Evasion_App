@@ -1,0 +1,45 @@
+import 'package:evasion/core/config/business_rules.dart';
+
+/// What can be reported.
+enum ReportTarget {
+  profile('profile'),
+  post('post'),
+  message('message');
+
+  const ReportTarget(this.sqlName);
+
+  /// Its name in the database (`report_target`).
+  final String sqlName;
+}
+
+/// Why something is reported.
+enum ReportReason {
+  /// Inappropriate or sexual content.
+  inappropriate('inappropriate'),
+
+  /// Harassment or threats.
+  harassment('harassment'),
+
+  /// A fake profile, or someone pretending to be someone else.
+  fakeProfile('fake_profile'),
+
+  /// Spam or a scam.
+  spam('spam'),
+
+  /// Someone who seems under age.
+  minor('minor'),
+
+  /// Anything else: say what in the details.
+  other('other');
+
+  const ReportReason(this.sqlName);
+
+  /// Its name in the database (`report_reason`).
+  final String sqlName;
+}
+
+/// Whether the server accepts [details] for a report: none, or at most
+/// `BusinessRules.reportDetailsMaxLength` code points once trimmed.
+bool isValidReportDetails(String? details) =>
+    (details?.trim() ?? '').runes.length <=
+    BusinessRules.reportDetailsMaxLength;
