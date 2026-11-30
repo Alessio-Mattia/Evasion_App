@@ -200,6 +200,16 @@ abstract final class BusinessRules {
   /// texts above.
   static const int messageMaxLength = 2000;
 
+  /// Messages loaded at once in a conversation, the most recent first; older
+  /// ones come page by page. App side only.
+  static const int messagesPageSize = 50;
+
+  /// How long after the live connection to the messages is up it reports it
+  /// again, so that the app reloads the latest messages once more: right
+  /// after Realtime wakes up, a message sent within a few seconds is never
+  /// delivered (measured locally: under 3 s). App side only.
+  static const Duration liveMessagesCatchUpDelay = Duration(seconds: 5);
+
   // Posts
 
   /// Side of the grid cells of fuzzy posts: a fuzzy post shows at the centre
