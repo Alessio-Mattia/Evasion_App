@@ -10,11 +10,15 @@ bool isValidMessageBody(String body) {
   return length > 0 && length <= BusinessRules.messageMaxLength;
 }
 
-/// Private conversations between friends. Only friends can write to each
-/// other; once they are no longer friends, the history stays readable but
-/// nobody can write, and a block hides the conversation from both. The
-/// other person never learns whether the user read their messages. Every
-/// method throws an `AppFailure` on error.
+/// Conversations: private ones between friends, and the chats of events.
+///
+/// Only friends can write to each other; once they are no longer friends,
+/// the history stays readable but nobody can write, and a block hides the
+/// conversation from both. In the chat of an event, every accepted member
+/// writes and reads what was said since they arrived, blocks aside; leaving
+/// the event leaves the chat (`Event.conversationId` gives its id). Nobody
+/// learns whether the others read their messages. Every method throws an
+/// `AppFailure` on error.
 abstract interface class MessagesRepository {
   /// The id of the conversation of the user with [friendId], created the
   /// first time. Fails with `PermissionDeniedFailure` if [friendId] is not a
@@ -27,7 +31,7 @@ abstract interface class MessagesRepository {
   /// - `InvalidInputFailure`, without calling the server, for an empty or
   ///   too long text (see [isValidMessageBody]);
   /// - `PermissionDeniedFailure` when the user can no longer write there:
-  ///   no longer friends, or a block.
+  ///   no longer friends, a block, or no longer in the event.
   Future<String> sendMessage(String conversationId, String body);
 
   /// Deletes a message of the user: it shows as deleted for both. A message

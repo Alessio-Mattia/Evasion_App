@@ -90,6 +90,14 @@ void main() {
     );
   });
 
+  test('gives its members the chat of the event', () {
+    expect(eventFromRow(row())!.conversationId, isNull);
+    expect(
+      eventFromRow(row({'conversation_id': 'conversation-1'}))!.conversationId,
+      'conversation-1',
+    );
+  });
+
   group('eventMemberFromRow', () {
     Map<String, dynamic> member([Map<String, dynamic> changes = const {}]) => {
       'user_id': 'user-3',

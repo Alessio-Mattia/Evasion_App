@@ -2,28 +2,47 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'conversation.freezed.dart';
 
-/// A private conversation of the signed-in user with a friend, as shown in
-/// their list of conversations.
+/// Who a conversation of the signed-in user is with.
+@freezed
+sealed class ConversationParty with _$ConversationParty {
+  /// A private conversation with a friend, or a former friend.
+  const factory ConversationParty.friend({
+    required String friendId,
+    required String displayName,
+
+    /// Path in the `avatars` bucket.
+    String? avatarPath,
+  }) = FriendParty;
+
+  /// The chat of an event the user takes part in. Its members, with their
+  /// names, come from `EventsRepository.fetchMembers`; a sender who is no
+  /// longer among them shows as a former participant.
+  const factory ConversationParty.event({
+    required String eventId,
+    required String title,
+  }) = EventParty;
+}
+
+/// A conversation of the signed-in user, as shown in their list of
+/// conversations: with a friend, or the chat of one of their events.
 @freezed
 abstract class ConversationSummary with _$ConversationSummary {
   const factory ConversationSummary({
     required String id,
-    required String friendId,
-    required String displayName,
+    required ConversationParty party,
 
     /// False once they are no longer friends: the history stays readable,
-    /// but nobody can write.
+    /// but nobody can write. Always true in the chat of an event, which the
+    /// user leaves with the event.
     required bool canWrite,
 
-    /// When the last message was sent, or the conversation opened.
+    /// When the last message was sent, or the conversation opened (for an
+    /// event: when the user arrived).
     required DateTime lastActivityAt,
 
-    /// Messages of the friend the user has not read yet. The friend never
-    /// learns whether the user read them.
+    /// Messages of the others the user has not read yet. The others never
+    /// learn whether the user read them.
     required int unreadCount,
-
-    /// Path in the `avatars` bucket.
-    String? avatarPath,
 
     /// Null while nobody has written yet.
     LastMessage? lastMessage,
@@ -49,27 +68,19 @@ abstract class LastMessage with _$LastMessage {
 /// of the app cannot show, such as one without a name.
 ConversationSummary? conversationFromRow(Map<String, dynamic> row) {
   final id = row['conversation_id'];
-  final friendId = row['user_id'];
-  final displayName = row['display_name'];
   final lastActivityAt = DateTime.tryParse(
     row['last_message_at'] as String? ?? '',
   );
-  if (id is! String ||
-      friendId is! String ||
-      displayName is! String ||
-      lastActivityAt == null) {
-    return null;
-  }
+  final party = _partyFromRow(row);
+  if (id is! String || lastActivityAt == null || party == null) return null;
   // Only set when the conversation has a message.
   final isMine = row['last_message_is_mine'] as bool?;
   return ConversationSummary(
     id: id,
-    friendId: friendId,
-    displayName: displayName,
+    party: party,
     canWrite: row['can_write'] as bool? ?? false,
     lastActivityAt: lastActivityAt,
     unreadCount: row['unread_count'] as int? ?? 0,
-    avatarPath: row['avatar_path'] as String?,
     lastMessage: isMine == null
         ? null
         : LastMessage(
@@ -77,4 +88,26 @@ ConversationSummary? conversationFromRow(Map<String, dynamic> row) {
             body: row['last_message_body'] as String?,
           ),
   );
+}
+
+ConversationParty? _partyFromRow(Map<String, dynamic> row) {
+  switch (row['kind'] ?? 'private') {
+    case 'private':
+      final friendId = row['user_id'];
+      final displayName = row['display_name'];
+      if (friendId is! String || displayName is! String) return null;
+      return ConversationParty.friend(
+        friendId: friendId,
+        displayName: displayName,
+        avatarPath: row['avatar_path'] as String?,
+      );
+    case 'group':
+      final eventId = row['group_id'];
+      final title = row['group_title'];
+      if (eventId is! String || title is! String) return null;
+      return ConversationParty.event(eventId: eventId, title: title);
+    default:
+      // A kind added later.
+      return null;
+  }
 }

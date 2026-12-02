@@ -21,9 +21,14 @@ void main() {
     final conversation = conversationFromRow(row())!;
 
     expect(conversation.id, 'conversation-1');
-    expect(conversation.friendId, 'user-2');
-    expect(conversation.displayName, 'Noé');
-    expect(conversation.avatarPath, 'user-2/a.jpg');
+    expect(
+      conversation.party,
+      const ConversationParty.friend(
+        friendId: 'user-2',
+        displayName: 'Noé',
+        avatarPath: 'user-2/a.jpg',
+      ),
+    );
     expect(conversation.canWrite, isTrue);
     expect(conversation.unreadCount, 2);
     expect(conversation.lastActivityAt, DateTime.utc(2026, 11, 30, 14));
@@ -53,8 +58,35 @@ void main() {
     expect(conversation.canWrite, isFalse);
   });
 
+  test('reads the chat of an event', () {
+    final conversation = conversationFromRow({
+      ...row(),
+      'kind': 'group',
+      'user_id': null,
+      'display_name': null,
+      'avatar_path': null,
+      'group_id': 'event-1',
+      'group_title': 'Pique-nique',
+    })!;
+
+    expect(
+      conversation.party,
+      const ConversationParty.event(eventId: 'event-1', title: 'Pique-nique'),
+    );
+    expect(conversation.unreadCount, 2);
+  });
+
+  test('reads a private conversation from a server without kinds', () {
+    expect(conversationFromRow(row())!.party, isA<FriendParty>());
+  });
+
   test('leaves out a row it cannot read', () {
     expect(conversationFromRow({...row(), 'display_name': null}), isNull);
     expect(conversationFromRow({...row(), 'last_message_at': null}), isNull);
+    expect(
+      conversationFromRow({...row(), 'kind': 'group', 'group_title': null}),
+      isNull,
+    );
+    expect(conversationFromRow({...row(), 'kind': 'channel'}), isNull);
   });
 }

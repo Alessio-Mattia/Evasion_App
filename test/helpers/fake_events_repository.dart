@@ -56,6 +56,9 @@ class FakeEventsRepository implements EventsRepository {
   /// Set to make the next calls fail.
   AppFailure? failure;
 
+  /// The id of the chat of the event [eventId], given to its members.
+  static String chatOf(String eventId) => 'conversation-$eventId';
+
   var _ids = 0;
 
   @override
@@ -82,6 +85,7 @@ class FakeEventsRepository implements EventsRepository {
       myStatus: MembershipStatus.accepted,
       isExactPlace: true,
       participantCount: event.participantCount + 1,
+      conversationId: chatOf(eventId),
     );
     return MembershipStatus.accepted;
   }
@@ -101,6 +105,7 @@ class FakeEventsRepository implements EventsRepository {
       myRole: null,
       myStatus: null,
       isExactPlace: false,
+      conversationId: null,
       participantCount: event.isMember
           ? event.participantCount - 1
           : event.participantCount,
@@ -268,6 +273,7 @@ class FakeEventsRepository implements EventsRepository {
       organizerName: 'Moi',
       myRole: GroupRole.organizer,
       myStatus: MembershipStatus.accepted,
+      conversationId: chatOf(id),
     );
   }
 
