@@ -155,8 +155,10 @@ class FakeMessagesRepository implements MessagesRepository {
     final read = readAt[id];
     return ConversationSummary(
       id: id,
-      friendId: friendId,
-      displayName: friends[friendId] ?? 'Ancien ami',
+      party: ConversationParty.friend(
+        friendId: friendId,
+        displayName: friends[friendId] ?? 'Ancien ami',
+      ),
       canWrite: friends.containsKey(friendId),
       lastActivityAt: last?.sentAt ?? DateTime(2026),
       unreadCount: own

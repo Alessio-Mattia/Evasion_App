@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:evasion/core/config/business_rules.dart';
 import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/features/chat/data/supabase_messages_repository.dart';
+import 'package:evasion/features/chat/domain/conversation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -157,7 +158,10 @@ void main() {
     final conversations = await repository.fetchConversations();
 
     expect(requests.single.uri.path, '/rest/v1/rpc/my_conversations');
-    expect(conversations.single.displayName, 'Noé');
+    expect(
+      conversations.single.party,
+      const ConversationParty.friend(friendId: 'user-2', displayName: 'Noé'),
+    );
   });
 
   group('fetchMessages', () {

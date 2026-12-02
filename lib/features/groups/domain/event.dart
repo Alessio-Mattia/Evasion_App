@@ -85,6 +85,10 @@ abstract class Event with _$Event {
     /// Inside an event, blocks do not apply. Never set when someone blocked
     /// the user. Only in the details, never on the map.
     @Default(false) bool hasBlockedParticipant,
+
+    /// The chat of the event, for its accepted members: open it with
+    /// `MessagesRepository`. Only in the details, never on the map.
+    String? conversationId,
   }) = _Event;
 
   const Event._();
@@ -151,6 +155,7 @@ Event? eventFromRow(Map<String, dynamic> row) {
       (status) => status.name,
     ),
     hasBlockedParticipant: row['has_blocked_participant'] as bool? ?? false,
+    conversationId: row['conversation_id'] as String?,
   );
 }
 
