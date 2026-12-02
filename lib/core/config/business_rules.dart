@@ -194,6 +194,27 @@ abstract final class BusinessRules {
   /// Also enforced in SQL (my_crossings).
   static const Duration crossingTimeRounding = Duration(minutes: 30);
 
+  /// How close two people came, the smallest distance during the hour of
+  /// the crossing, is kept rounded to a multiple of this and never under it.
+  /// Never shown as such: see crossingDistanceBandsMeters. Also enforced in
+  /// SQL (detect_crossings).
+  static const int crossingDistanceRoundingMeters = 10;
+
+  /// The distance of a crossing is shown only as a band, "less than" its
+  /// upper bound, and only once crossingRepeatInterval has passed, so that
+  /// someone faking their GPS cannot watch it drop to find the other person.
+  /// The last band is maxDetectionRadiusMeters. Also enforced in SQL
+  /// (my_crossings).
+  static const List<int> crossingDistanceBandsMeters = [
+    50,
+    100,
+    200,
+    500,
+    1000,
+    2000,
+    5000,
+  ];
+
   // Connections
   //
   // Meeting in person, one person scans the other's QR code: the two become

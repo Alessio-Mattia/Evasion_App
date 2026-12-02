@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(40);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice (woman, 26) reports her position at the EPFL. Around her:
@@ -175,16 +175,49 @@ select ok(
    from public.crossings),
   'the zone is the 100 m cell of the midpoint, not a position'
 );
+select is(
+  (select distance_m from public.crossings),
+  20,
+  'the distance between the two is kept, rounded to 10 m'
+);
+select throws_ok(
+  'update public.crossings set distance_m = 15',
+  '23514', null, 'a distance is never more precise than 10 m'
+);
 
 -- Repeats ---------------------------------------------------------------------
 
-select pg_temp.place('bob', 20, 0);
+create temp table first_contact as
+select crossed_at, zone from public.crossings;
+
+-- Bob, 34 m away: farther than at the first contact.
+select pg_temp.place('bob', 34, 0);
 select pg_temp.alice_reports();
 
 select is(
   (select count(*)::int from public.crossings),
   1,
   'a pair crosses at most once an hour'
+);
+select is(
+  (select distance_m from public.crossings),
+  20,
+  'a farther position within the hour keeps the smaller distance'
+);
+
+-- Bob, 3 m away.
+select pg_temp.place('bob', 3, 0);
+select pg_temp.alice_reports();
+
+select is(
+  (select distance_m from public.crossings),
+  10,
+  'a closer position within the hour lowers it, to 10 m at least'
+);
+select ok(
+  (select crossing.crossed_at = first.crossed_at and crossing.zone = first.zone
+   from public.crossings as crossing, first_contact as first),
+  'the time and the zone stay those of the first contact'
 );
 
 update public.crossings set crossed_at = crossed_at - interval '61 minutes';
@@ -195,6 +228,11 @@ select is(
   (select count(*)::int from public.crossings),
   2,
   'an hour later, the pair can cross again'
+);
+select results_eq(
+  'select distance_m from public.crossings order by crossed_at',
+  $$values (10), (20)$$,
+  'a new crossing has its own distance; the earlier one keeps its own'
 );
 
 update public.crossings set crossed_at = crossed_at - interval '61 minutes';
@@ -255,6 +293,46 @@ select isnt(
   (select round(latitude::numeric, 4) from public.my_crossings()),
   46.5191::numeric,
   'the place shown is not the precise point'
+);
+select is(
+  (select distance_below_m from public.my_crossings()),
+  50,
+  'a user reads how close they came, as a band: 20 m is less than 50 m'
+);
+
+reset role;
+update public.crossings set crossed_at = now() - interval '30 minutes';
+select pg_temp.act_as(pg_temp.user_id('alice'));
+
+select is(
+  (select distance_below_m from public.my_crossings()),
+  null,
+  'no distance while the hour of the crossing goes on: it could still drop'
+);
+
+reset role;
+update public.crossings
+set crossed_at = now() - interval '61 minutes', distance_m = 80;
+select pg_temp.act_as(pg_temp.user_id('alice'));
+
+select is(
+  (select distance_below_m from public.my_crossings()),
+  100,
+  'once the hour is over, 80 m is shown as less than 100 m'
+);
+
+reset role;
+
+select results_eq(
+  $$select private.crossing_distance_band(distance)
+    from unnest(array[10, 12, 50, 60, 4990, 5000]) as distance$$,
+  $$values (50), (50), (50), (100), (5000), (5000)$$,
+  'each distance falls in the smallest band that holds it'
+);
+select is(
+  private.crossing_distance_band(null),
+  null,
+  'a crossing without a distance has no band'
 );
 
 select pg_temp.act_as(pg_temp.user_id('bob'));

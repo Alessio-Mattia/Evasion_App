@@ -12,6 +12,7 @@ Map<String, dynamic> row([Map<String, dynamic> changes = const {}]) => {
   'crossed_at': '2026-11-26T14:00:00+00:00',
   'latitude': 46.5194,
   'longitude': 6.5672,
+  'distance_below_m': 50,
   ...changes,
 };
 
@@ -27,6 +28,17 @@ void main() {
     expect(crossing.isStudentVerified, isTrue);
     expect(crossing.crossedAt, DateTime.utc(2026, 11, 26, 14));
     expect((crossing.latitude, crossing.longitude), (46.5194, 6.5672));
+    expect(crossing.distanceBelowMeters, 50);
+  });
+
+  test('no distance during the hour of the crossing, nor for older ones', () {
+    expect(
+      crossingFromRow(row({'distance_below_m': null}))!.distanceBelowMeters,
+      isNull,
+    );
+
+    final withoutColumn = row()..remove('distance_below_m');
+    expect(crossingFromRow(withoutColumn)!.distanceBelowMeters, isNull);
   });
 
   test('accepts whole numbers as coordinates, and no photo', () {
