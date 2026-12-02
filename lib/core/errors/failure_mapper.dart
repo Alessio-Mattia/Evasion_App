@@ -70,6 +70,11 @@ AppFailure _fromAuthException(AuthException error, StackTrace stackTrace) {
   return switch (error.code) {
     // Returned both for a wrong code and for an expired one.
     'otp_expired' => InvalidCodeFailure(cause: error, stackTrace: stackTrace),
+    // Set by private.suspend_user (banned_until).
+    'user_banned' => AccountSuspendedFailure(
+      cause: error,
+      stackTrace: stackTrace,
+    ),
     'over_email_send_rate_limit' || 'over_request_rate_limit' =>
       TooManyRequestsFailure(cause: error, stackTrace: stackTrace),
     _ when error.statusCode == '429' => TooManyRequestsFailure(

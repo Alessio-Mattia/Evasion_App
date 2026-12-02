@@ -17,6 +17,7 @@ void main() {
     LimitReachedFailure(),
     TooManyRequestsFailure(),
     InvalidInputFailure(),
+    AccountSuspendedFailure(),
     UnexpectedFailure(),
   ];
 

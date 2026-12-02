@@ -18,6 +18,7 @@ extension AppFailureMessage on AppFailure {
       LimitReachedFailure() => l10n.errorLimitReached,
       TooManyRequestsFailure() => l10n.errorTooManyRequests,
       InvalidInputFailure() => l10n.errorInvalidInput,
+      AccountSuspendedFailure() => l10n.errorAccountSuspended,
       UnexpectedFailure() => l10n.errorUnexpected,
     };
   }

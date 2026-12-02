@@ -36,6 +36,10 @@
   "@errorConflict": {
     "description": "Error shown when the action was already done, for example a duplicate."
   },
+  "errorAccountSuspended": "Ton compte est suspendu.",
+  "@errorAccountSuspended": {
+    "description": "Error shown when signing in to an account suspended by moderation."
+  },
   "errorUnexpected": "Une erreur est survenue. Réessaie plus tard.",
   "@errorUnexpected": {
     "description": "Generic error shown when no more specific message applies."
