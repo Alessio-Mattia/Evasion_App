@@ -39,6 +39,16 @@ class FakeConnectionsRepository implements ConnectionsRepository {
   /// How many times the user revoked their QR code.
   int revocations = 0;
 
+  /// Token creations and revocations, in the order they reached the
+  /// "server": `create <token>` or `revoke`.
+  final List<String> tokenCalls = [];
+
+  /// Set to make revocations take this long, as on a slow network.
+  Duration? revokeDelay;
+
+  /// Set to make the next revocations fail.
+  AppFailure? revokeFailure;
+
   /// Set to make the next calls fail.
   AppFailure? failure;
 
@@ -49,6 +59,7 @@ class FakeConnectionsRepository implements ConnectionsRepository {
   Future<ConnectionToken> createToken() async {
     _throwIfFailing();
     final token = (_nextToken++).toRadixString(16).padLeft(32, '0');
+    tokenCalls.add('create $token');
     currentToken = token;
     scannedBy = null;
     return (
@@ -59,8 +70,11 @@ class FakeConnectionsRepository implements ConnectionsRepository {
 
   @override
   Future<void> revokeToken() async {
+    if (revokeDelay case final delay?) await Future<void>.delayed(delay);
     _throwIfFailing();
+    if (revokeFailure case final failure?) throw failure;
     revocations++;
+    tokenCalls.add('revoke');
     // Like the server, a scanned token stays: it still tells who scanned it.
     if (scannedBy == null) currentToken = null;
   }
