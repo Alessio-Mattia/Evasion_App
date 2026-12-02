@@ -63,6 +63,15 @@ void main() {
       }
     });
 
+    test('maps a suspended account to AccountSuspendedFailure', () {
+      expect(
+        map(
+          const AuthException('banned', statusCode: '400', code: 'user_banned'),
+        ),
+        isA<AccountSuspendedFailure>(),
+      );
+    });
+
     test('maps a wrong or expired sign-in code to InvalidCodeFailure', () {
       expect(
         map(

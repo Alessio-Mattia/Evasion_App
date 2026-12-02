@@ -70,6 +70,12 @@ final class InvalidInputFailure extends AppFailure {
   const InvalidInputFailure({super.cause, super.stackTrace});
 }
 
+/// The account is suspended by moderation: Supabase Auth refuses to sign
+/// it in. Not a session error: signing in again would not help.
+final class AccountSuspendedFailure extends AppFailure {
+  const AccountSuspendedFailure({super.cause, super.stackTrace});
+}
+
 /// Anything not covered above.
 final class UnexpectedFailure extends AppFailure {
   const UnexpectedFailure({super.cause, super.stackTrace});
