@@ -32,6 +32,65 @@ void main() {
     expect(notification.readAt, DateTime.utc(2026, 11, 27, 15));
   });
 
+  test('reads the event of a notification about an event', () {
+    final accepted = notificationFromRow(
+      row({
+        'kind': 'event_accepted',
+        'group_id': 'event-1',
+        'group_title': 'Dîner',
+      }),
+    )!;
+    expect(accepted.kind, NotificationKind.eventAccepted);
+    expect((accepted.groupId, accepted.groupTitle), ('event-1', 'Dîner'));
+
+    // A cancelled event is deleted: only its title remains.
+    final cancelled = notificationFromRow(
+      row({'kind': 'event_cancelled', 'group_title': 'Dîner'}),
+    )!;
+    expect(cancelled.kind, NotificationKind.eventCancelled);
+    expect((cancelled.groupId, cancelled.groupTitle), (null, 'Dîner'));
+  });
+
+  test('knows every kind about events', () {
+    for (final code in [
+      'event_request',
+      'event_accepted',
+      'event_changed',
+      'event_cancelled',
+      'event_removed',
+      'event_blocked_member_joined',
+      'event_handed_over',
+    ]) {
+      expect(NotificationKind.fromCode(code)?.code, code);
+      expect(NotificationKind.fromCode(code)!.isAboutEvent, isTrue);
+    }
+    expect(NotificationKind.match.isAboutEvent, isFalse);
+  });
+
+  test('keeps a notification about an event without a person', () {
+    final notification = notificationFromRow(
+      row({
+        'kind': 'event_blocked_member_joined',
+        'user_id': null,
+        'display_name': null,
+        'avatar_path': null,
+        'group_id': 'event-1',
+        'group_title': 'Pique-nique',
+      }),
+    )!;
+
+    expect(notification.kind, NotificationKind.eventBlockedMemberJoined);
+    expect((notification.userId, notification.displayName), (null, null));
+    expect(notification.groupTitle, 'Pique-nique');
+  });
+
+  test('skips a match without a person', () {
+    expect(
+      notificationFromRow(row({'user_id': null, 'display_name': null})),
+      isNull,
+    );
+  });
+
   test('skips a kind this app does not know', () {
     expect(notificationFromRow(row({'kind': 'new_message'})), isNull);
   });

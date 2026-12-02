@@ -228,6 +228,76 @@ void main() {
     });
   });
 
+  group('joinEvent', () {
+    test('sends the event and reads where the user stands', () async {
+      answer = (_) => (status: 200, body: 'pending');
+
+      final status = await repository.joinEvent('event-1');
+
+      expect(status, MembershipStatus.pending);
+      expect(requests.single.uri.path, '/rest/v1/rpc/join_event');
+      expect(requests.single.body, {'event_id': 'event-1'});
+    });
+
+    test('says when the event is full', () async {
+      answer = (_) => (
+        status: 400,
+        body: {'code': '54000', 'message': 'the event is full'},
+      );
+
+      await expectLater(
+        repository.joinEvent('event-1'),
+        throwsA(isA<LimitReachedFailure>()),
+      );
+    });
+  });
+
+  test('leaveEvent sends the event', () async {
+    await repository.leaveEvent('event-1');
+
+    expect(requests.single.uri.path, '/rest/v1/rpc/leave_event');
+    expect(requests.single.body, {'event_id': 'event-1'});
+  });
+
+  test('the organizer decides about a person', () async {
+    await repository.acceptRequest('event-1', 'user-3');
+    await repository.refuseRequest('event-1', 'user-4');
+    await repository.removeMember('event-1', 'user-5');
+
+    expect(requests.map((request) => request.uri.path), [
+      '/rest/v1/rpc/accept_request',
+      '/rest/v1/rpc/refuse_request',
+      '/rest/v1/rpc/remove_member',
+    ]);
+    expect(requests.map((request) => request.body), [
+      {'event_id': 'event-1', 'user_id': 'user-3'},
+      {'event_id': 'event-1', 'user_id': 'user-4'},
+      {'event_id': 'event-1', 'user_id': 'user-5'},
+    ]);
+  });
+
+  test('fetchMembers reads event_members', () async {
+    answer = (_) => (
+      status: 200,
+      body: [
+        {
+          'user_id': 'user-1',
+          'display_name': 'Sirio',
+          'avatar_path': null,
+          'role': 'organizer',
+          'status': 'accepted',
+          'joined_at': '2026-11-30T12:00:00+00:00',
+        },
+      ],
+    );
+
+    final members = await repository.fetchMembers('event-1');
+
+    expect(requests.single.uri.path, '/rest/v1/rpc/event_members');
+    expect(requests.single.body, {'event_id': 'event-1'});
+    expect(members.single.role, GroupRole.organizer);
+  });
+
   group('fetchEvent', () {
     test('reads the details', () async {
       answer = (_) => (status: 200, body: [row]);

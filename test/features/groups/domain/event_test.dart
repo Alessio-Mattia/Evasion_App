@@ -81,6 +81,42 @@ void main() {
     expect(event.place, (latitude: 46.0, longitude: 6.0));
   });
 
+  test('warns when someone the user blocked takes part', () {
+    expect(eventFromRow(row())!.hasBlockedParticipant, isFalse);
+    expect(
+      eventFromRow(row({'has_blocked_participant': true}))!
+          .hasBlockedParticipant,
+      isTrue,
+    );
+  });
+
+  group('eventMemberFromRow', () {
+    Map<String, dynamic> member([Map<String, dynamic> changes = const {}]) => {
+      'user_id': 'user-3',
+      'display_name': 'Noé',
+      'avatar_path': null,
+      'role': 'member',
+      'status': 'pending',
+      'joined_at': '2026-11-30T12:00:00+00:00',
+      ...changes,
+    };
+
+    test('reads a member', () {
+      final read = eventMemberFromRow(member())!;
+
+      expect(read.userId, 'user-3');
+      expect(read.displayName, 'Noé');
+      expect(read.role, GroupRole.member);
+      expect(read.status, MembershipStatus.pending);
+      expect(read.joinedAt, DateTime.utc(2026, 11, 30, 12));
+    });
+
+    test('leaves out a row it cannot read', () {
+      expect(eventMemberFromRow(member({'role': 'admin'})), isNull);
+      expect(eventMemberFromRow(member({'display_name': null})), isNull);
+    });
+  });
+
   test('leaves out a row it cannot read', () {
     expect(eventFromRow(row({'title': null})), isNull);
     expect(eventFromRow(row({'join_mode': 'invite_only'})), isNull);

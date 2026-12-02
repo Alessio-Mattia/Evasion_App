@@ -47,4 +47,39 @@ abstract interface class EventsRepository {
   /// The event [eventId] with its description. Fails with `NotFoundFailure`
   /// when the user cannot see it: the user never learns why.
   Future<Event> fetchEvent(String eventId);
+
+  /// Joins [eventId] and returns where the user stands: accepted at once
+  /// for an open event, pending for one on request (its organizer is told).
+  /// Joining again returns where they stand. Before joining, check
+  /// `Event.hasBlockedParticipant` to warn the user.
+  ///
+  /// Fails with:
+  /// - `NotFoundFailure` when the user cannot see it, it is over, or they
+  ///   were removed from it or refused (never said, to them);
+  /// - `LimitReachedFailure` when an open event is full;
+  /// - `PermissionDeniedFailure` for an incomplete profile.
+  Future<MembershipStatus> joinEvent(String eventId);
+
+  /// Leaves [eventId], or withdraws a request. An organizer who leaves hands
+  /// the event over to the member who arrived first; alone, the event is
+  /// deleted. Leaving an event the user is not in does nothing.
+  Future<void> leaveEvent(String eventId);
+
+  /// The organizer accepts the request of [userId], who is told. Fails with
+  /// `NotFoundFailure` without such a request, or when the user does not
+  /// organize the event, and `LimitReachedFailure` when it is full.
+  Future<void> acceptRequest(String eventId, String userId);
+
+  /// The organizer refuses the request of [userId], who is not told and
+  /// cannot ask again. Fails with `NotFoundFailure` without such a request.
+  Future<void> refuseRequest(String eventId, String userId);
+
+  /// The organizer removes the member [userId], who is told neutrally and
+  /// cannot join again. Fails with `NotFoundFailure` without such a member.
+  Future<void> removeMember(String eventId, String userId);
+
+  /// The members of [eventId], the organizer first, then by arrival; the
+  /// organizer also sees the pending requests. Empty for someone who is not
+  /// an accepted member.
+  Future<List<EventMember>> fetchMembers(String eventId);
 }
