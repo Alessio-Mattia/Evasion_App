@@ -270,14 +270,28 @@ void main() {
 
     testWidgets('a refused QR code must be scanned in person', (tester) async {
       await openConnect(tester);
-      // The user's own QR code, shown first.
+      await showScanner(tester);
+      // As the server answers for two people too far apart.
+      connections.failure = const InvalidInputFailure();
+
+      scanner.see(qrPayloadFor(noeToken));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('doit être scanné sur place'), findsOne);
+      await closeApp(tester);
+    });
+
+    testWidgets('the own QR code no longer works once off screen', (
+      tester,
+    ) async {
+      await openConnect(tester);
       final ownToken = connections.currentToken!;
       await showScanner(tester);
 
       scanner.see(qrPayloadFor(ownToken));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('doit être scanné sur place'), findsOne);
+      expect(find.textContaining("n'est plus valable"), findsOneWidget);
       await closeApp(tester);
     });
 
@@ -293,6 +307,127 @@ void main() {
       expect(location.settingsOpened, 1);
 
       await closeApp(tester);
+    });
+  });
+
+  group('once off screen, my QR code is revoked', () {
+    testWidgets('when the screen closes', (tester) async {
+      await openConnect(tester);
+      expect(connections.revocations, 0);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ConnectScreen), findsNothing);
+      expect(connections.revocations, 1);
+      expect(connections.currentToken, isNull);
+    });
+
+    testWidgets('when switching to scanning, and renewed on return', (
+      tester,
+    ) async {
+      await openConnect(tester);
+      final first = connections.currentToken;
+
+      await showScanner(tester);
+      expect(connections.revocations, 1);
+      expect(connections.currentToken, isNull);
+
+      await tester.tap(find.text('Mon QR code'));
+      await tester.pumpAndSettle();
+      expect(connections.currentToken, isNot(first));
+      expect(shownPayload(tester), qrPayloadFor(connections.currentToken!));
+
+      await closeApp(tester);
+    });
+
+    testWidgets('while the app is in the background', (tester) async {
+      await openConnect(tester);
+      final first = connections.currentToken;
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+      expect(connections.revocations, 1);
+      expect(connections.currentToken, isNull);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      // A new code, shown at once.
+      expect(connections.currentToken, isNot(first));
+      expect(connections.currentToken, isNotNull);
+      expect(shownPayload(tester), qrPayloadFor(connections.currentToken!));
+
+      await closeApp(tester);
+    });
+
+    testWidgets('a code made right after waits for a slow revocation', (
+      tester,
+    ) async {
+      connections.revokeDelay = const Duration(seconds: 2);
+      await openConnect(tester);
+      final first = connections.currentToken;
+
+      // Closed, then opened again while the revocation is still on its way
+      // (the closing animation is much shorter than it).
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(connections.revocations, 0);
+      await tester.tap(find.byTooltip("Se connecter avec quelqu'un"));
+      // Builds the screen now, which asks for a new code at once.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(connections.tokenCalls, [
+        'create $first',
+        'revoke',
+        'create ${connections.currentToken}',
+      ]);
+      // The new code was not revoked: it still works.
+      expect(shownPayload(tester), qrPayloadFor(connections.currentToken!));
+
+      await closeApp(tester);
+      // Lets the last slow revocation end.
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('a failed revocation goes unnoticed', (tester) async {
+      connections.revokeFailure = const NetworkFailure();
+      await openConnect(tester);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byTooltip("Se connecter avec quelqu'un"), findsOneWidget);
+    });
+
+    testWidgets('after a scan, the friend stays and the card too', (
+      tester,
+    ) async {
+      await openConnect(tester);
+      connections
+        ..scannedBy = noe
+        ..friends.add(noe);
+      await tester.pump(BusinessRules.connectionScanPollInterval);
+      await tester.pumpAndSettle();
+
+      // In the background and back: who scanned is still shown.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Noé vient de se connecter avec toi.'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(connections.friends, [noe]);
     });
   });
 }
