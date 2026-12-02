@@ -81,7 +81,10 @@ void main() {
     expect(find.text('Salut !'), findsOneWidget);
     expect(find.text('Toujours partant pour un café.'), findsOneWidget);
     expect(
-      find.text("Vos chemins se sont croisés aujourd'hui, vers 0 h 30."),
+      find.text(
+        "Vos chemins se sont croisés aujourd'hui, vers 0\u00a0h\u00a030, "
+        'à moins de 50\u00a0m.',
+      ),
       findsOneWidget,
     );
     // Still in the crossings tab.
@@ -110,6 +113,8 @@ void main() {
       testCrossing(
         id: 'c1',
         crossedAt: DateTime(now.year, now.month, now.day - 2, 18),
+        // Recorded before the distance was kept.
+        distanceBelowMeters: null,
       ),
     ];
 
@@ -120,6 +125,25 @@ void main() {
     final text = tester.widget<Text>(note).data!;
     expect(text, endsWith(', vers 18 h.'));
     expect(text, isNot(contains("aujourd'hui")));
+  });
+
+  testWidgets('an earlier crossing is recalled with how close', (tester) async {
+    final now = DateTime.now();
+    encounters.crossings = [
+      testCrossing(
+        id: 'c1',
+        crossedAt: DateTime(now.year, now.month, now.day - 2, 18),
+        distanceBelowMeters: 1000,
+      ),
+    ];
+
+    await openCrossingProfile(tester);
+
+    final note = find.textContaining('Vos chemins se sont croisés ');
+    expect(
+      tester.widget<Text>(note).data,
+      endsWith(', vers 18\u00a0h, à moins de 1\u00a0km.'),
+    );
   });
 
   testWidgets('a profile that cannot be seen says so, without a reason', (

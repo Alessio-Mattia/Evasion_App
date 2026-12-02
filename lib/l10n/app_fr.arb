@@ -736,5 +736,15 @@
   "scanOpenSettings": "Ouvrir les réglages",
   "@scanOpenSettings": {"description": "Button opening the phone's settings for the app."},
   "scanCameraUnavailable": "La caméra n'est pas disponible.",
-  "@scanCameraUnavailable": {"description": "No camera, or it failed to start."}
+  "@scanCameraUnavailable": {"description": "No camera, or it failed to start."},
+  "crossingDistanceMeters": "à moins de {meters} m",
+  "@crossingDistanceMeters": {"description": "How close two people came, in metres: an upper bound.", "placeholders": {"meters": {"type": "int", "example": "50"}}},
+  "crossingDistanceKilometers": "à moins de {kilometers} km",
+  "@crossingDistanceKilometers": {"description": "How close two people came, in kilometres: an upper bound.", "placeholders": {"kilometers": {"type": "int", "example": "2"}}},
+  "crossingWhenAndDistance": "{when} · {distance}",
+  "@crossingWhenAndDistance": {"description": "When and how close, under the name of someone crossed.", "placeholders": {"when": {"type": "String", "example": "Vers 14 h"}, "distance": {"type": "String", "example": "à moins de 50 m"}}},
+  "crossingNoteTodayWithDistance": "Vos chemins se sont croisés aujourd'hui, vers {time}, {distance}.",
+  "@crossingNoteTodayWithDistance": {"description": "On the profile of someone crossed today, once the distance is known.", "placeholders": {"time": {"type": "String", "example": "14 h 30"}, "distance": {"type": "String", "example": "à moins de 50 m"}}},
+  "crossingNoteDayWithDistance": "Vos chemins se sont croisés {day}, vers {time}, {distance}.",
+  "@crossingNoteDayWithDistance": {"description": "On the profile of someone crossed earlier this week, with the distance.", "placeholders": {"day": {"type": "String", "example": "lundi"}, "time": {"type": "String", "example": "18 h"}, "distance": {"type": "String", "example": "à moins de 50 m"}}}
 }
