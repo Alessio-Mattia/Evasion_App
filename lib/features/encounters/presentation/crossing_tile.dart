@@ -1,6 +1,7 @@
 import 'package:evasion/core/storage/storage_images.dart';
 import 'package:evasion/core/widgets/storage_image.dart';
 import 'package:evasion/features/encounters/domain/crossing.dart';
+import 'package:evasion/features/encounters/presentation/crossing_distance.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -22,8 +23,9 @@ String crossingDay(BuildContext context, DateTime crossedAt) {
   return DateFormat.EEEE(locale).format(crossedAt.toLocal());
 }
 
-/// Someone crossed: photo, name and age, student badge, and when. Today's
-/// crossings show the time only, earlier ones the day too. A tap calls
+/// Someone crossed: photo, name and age, student badge, when, and how close
+/// once known. Today's crossings show the time only, earlier ones the day
+/// too. A tap calls
 /// [onTap], to open their profile.
 class CrossingTile extends StatelessWidget {
   const CrossingTile({
@@ -44,6 +46,14 @@ class CrossingTile extends StatelessWidget {
     final colors = theme.colorScheme;
     final avatar = crossing.avatarPath;
     final time = crossingTime(crossing.crossedAt);
+    final when = showDay
+        ? l10n.crossingDayAndTime(
+            _capitalized(crossingDay(context, crossing.crossedAt)),
+            time,
+          )
+        : l10n.crossingTime(time);
+    // Known once the hour of the crossing is over; never used to sort.
+    final distance = crossing.distanceBelowMeters;
 
     return ListTile(
       onTap: onTap,
@@ -71,12 +81,12 @@ class CrossingTile extends StatelessWidget {
         ],
       ),
       subtitle: Text(
-        showDay
-            ? l10n.crossingDayAndTime(
-                _capitalized(crossingDay(context, crossing.crossedAt)),
-                time,
-              )
-            : l10n.crossingTime(time),
+        distance == null
+            ? when
+            : l10n.crossingWhenAndDistance(
+                when,
+                crossingDistance(l10n, distance),
+              ),
         style: theme.textTheme.bodyMedium?.copyWith(
           color: colors.onSurfaceVariant,
         ),
