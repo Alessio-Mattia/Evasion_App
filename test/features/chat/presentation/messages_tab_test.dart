@@ -1,10 +1,12 @@
 import 'package:evasion/core/config/business_rules.dart';
 import 'package:evasion/core/errors/app_failure.dart';
+import 'package:evasion/features/auth/domain/app_user.dart';
 import 'package:evasion/features/chat/presentation/conversation_tile.dart';
 import 'package:evasion/features/connections/presentation/connect/connect_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/fake_auth_repository.dart';
 import '../../../helpers/fake_messages_repository.dart';
 import '../../../helpers/pump_evasion_app.dart';
 
@@ -195,5 +197,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tileOf('Noé'), findsOneWidget);
+  });
+
+  testWidgets('another account never sees the previous one\'s messages', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository(signedInUser: testUser);
+    messages.receive('noe', 'Salut !');
+    await pumpEvasionApp(tester, authRepository: auth, messages: messages);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Messages'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tileOf('Noé'), findsOneWidget);
+
+    await auth.signOut();
+    await tester.pumpAndSettle();
+    // The server now answers for the next account, without any live event
+    // that would reload the list by chance.
+    messages
+      ..conversations.clear()
+      ..messages.clear()
+      ..conversations['lea'] = 'conversation-lea';
+    auth.signInAs(const AppUser(id: 'user-2', email: 'sam@epfl.ch'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Messages'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Noé'), findsNothing);
+    expect(find.text('Salut !'), findsNothing);
+    expect(tileOf('Léa'), findsOneWidget);
+    // No unread message left from the previous account.
+    expect(
+      tester
+          .widgetList<Badge>(find.byType(Badge))
+          .where((badge) => badge.isLabelVisible),
+      isEmpty,
+    );
   });
 }

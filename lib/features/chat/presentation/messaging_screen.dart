@@ -13,12 +13,15 @@ import 'package:go_router/go_router.dart';
 /// and the chats of the user's events, in two separate tabs so that a public
 /// event's chat is never taken for a private one.
 class MessagingScreen extends ConsumerWidget {
-  const MessagingScreen({super.key});
+  const MessagingScreen({required this.userId, super.key});
+
+  /// Provided by the router, so that this feature does not depend on auth.
+  final String userId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final unread = ref.watch(unreadCountsProvider);
+    final unread = ref.watch(unreadCountsProvider(userId));
 
     return DefaultTabController(
       length: 2,
@@ -42,10 +45,10 @@ class MessagingScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: const TabBarView(
+        body: TabBarView(
           children: [
-            _ConversationList(events: false),
-            _ConversationList(events: true),
+            _ConversationList(userId: userId, events: false),
+            _ConversationList(userId: userId, events: true),
           ],
         ),
       ),
@@ -83,14 +86,16 @@ class _CountedTab extends StatelessWidget {
 
 /// The private conversations, or the chats of events.
 class _ConversationList extends ConsumerWidget {
-  const _ConversationList({required this.events});
+  const _ConversationList({required this.userId, required this.events});
 
+  final String userId;
   final bool events;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(conversationsControllerProvider.notifier);
-    return switch (ref.watch(conversationsControllerProvider)) {
+    final provider = conversationsControllerProvider(userId);
+    final controller = ref.read(provider.notifier);
+    return switch (ref.watch(provider)) {
       AsyncValue(:final value?) => RefreshIndicator(
         onRefresh: controller.refresh,
         child: _list(
@@ -104,7 +109,7 @@ class _ConversationList extends ConsumerWidget {
       AsyncValue(:final error?) => MessagesEmpty(
         message: failureMessage(context, error),
         action: FilledButton(
-          onPressed: () => ref.invalidate(conversationsControllerProvider),
+          onPressed: () => ref.invalidate(provider),
           child: Text(AppLocalizations.of(context).retry),
         ),
       ),

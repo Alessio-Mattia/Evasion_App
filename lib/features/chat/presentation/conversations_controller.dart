@@ -8,19 +8,24 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'conversations_controller.g.dart';
 
-/// The user's conversations, the most recently active first, kept up to date
-/// live: each message sent, deleted or received, and each reconnection,
-/// reloads them, since only the server knows the unread counts. A burst of
-/// messages within `BusinessRules.conversationsReloadDelay` reloads them
-/// once. Kept while the tabs show, for the unread badge of the messages tab.
-@Riverpod(keepAlive: true)
+/// The conversations of the signed-in user [userId], the most recently active
+/// first, kept up to date live: each message sent, deleted or received, and
+/// each reconnection, reloads them, since only the server knows the unread
+/// counts. A burst of messages within
+/// `BusinessRules.conversationsReloadDelay` reloads them once.
+///
+/// Keyed by user, so that another account signing in on the same phone
+/// starts from nothing, never from the previous one's conversations. The
+/// tab bar keeps it alive while the tabs show, for the unread badge; it is
+/// disposed, with its live connection, once the user signs out.
+@riverpod
 class ConversationsController extends _$ConversationsController {
   bool _loading = false;
   bool _loadAgain = false;
   Timer? _reloadTimer;
 
   @override
-  Future<List<ConversationSummary>> build() async {
+  Future<List<ConversationSummary>> build(String userId) async {
     final repository = ref.watch(messagesRepositoryProvider);
     final subscription = repository.watchAllMessages().listen(
       (_) => _reloadSoon(),
@@ -75,10 +80,11 @@ class ConversationsController extends _$ConversationsController {
 /// and in private groups) and in the chats of their events.
 typedef UnreadCounts = ({int private, int events});
 
-@Riverpod(keepAlive: true)
-UnreadCounts unreadCounts(Ref ref) {
+/// The unread messages of the signed-in user [userId].
+@riverpod
+UnreadCounts unreadCounts(Ref ref, String userId) {
   final conversations =
-      ref.watch(conversationsControllerProvider).value ??
+      ref.watch(conversationsControllerProvider(userId)).value ??
       const <ConversationSummary>[];
   var private = 0;
   var events = 0;

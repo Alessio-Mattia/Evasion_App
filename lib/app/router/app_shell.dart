@@ -1,5 +1,6 @@
 import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/core/models/location_mode.dart';
+import 'package:evasion/features/auth/presentation/current_user.dart';
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/encounters/presentation/location_reporting.dart';
 import 'package:evasion/features/settings/presentation/settings_controller.dart';
@@ -50,7 +51,12 @@ class _AppShellState extends ConsumerState<AppShell> {
     final navigationShell = widget.navigationShell;
     final l10n = AppLocalizations.of(context);
     final mode = ref.watch(settingsControllerProvider).value?.locationMode;
-    final unreadCounts = ref.watch(unreadCountsProvider);
+    // Watched here, so that the conversations stay loaded and live while the
+    // tabs show, for the badge.
+    final userId = ref.watch(currentUserProvider)?.id;
+    final unreadCounts = userId == null
+        ? (private: 0, events: 0)
+        : ref.watch(unreadCountsProvider(userId));
     final unread = unreadCounts.private + unreadCounts.events;
     return Scaffold(
       body: LocationReporter(
