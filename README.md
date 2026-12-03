@@ -14,7 +14,7 @@ and friends you can only make by meeting in person.
 
 <br>
 
-<img src="docs/images/screens.png" alt="Four app screens in four steps: 1. see what is around you on the map, 2. cross paths with people nearby, 3. meet in person to unlock the like, 4. match" width="100%">
+<img src="docs/images/screens.png" alt="Four app screens in four steps: 1. see what is around you on the map, 2. cross paths with people nearby, 3. meet in person: one QR code scan makes you friends, 4. match" width="100%">
 
 <sub>Design mockups with fictional content. See <a href="#design-preview">Design preview</a>.</sub>
 
@@ -69,9 +69,9 @@ The direction, called *Night neon*: a deep violet background rather than pure bl
 The four screens at the top follow a meetup from start to finish:
 
 1. **See what's around you**: posts and events nearby, always shown as a blurred area by default.
-2. **Cross paths**: people you passed by, with rounded places and times. The like stays locked.
-3. **Meet in person**: scanning the other's QR code connects you. You become friends, and messages and the like unlock.
-4. **Match**: the message written with the like is revealed.
+2. **Cross paths**: people you passed by, with rounded times and only a rough distance, shown once the hour of the crossing is over.
+3. **Meet in person**: one of you scans the other's QR code, and you become friends. Messages and the like unlock.
+4. **Match**: a secret like between friends. When it's mutual, the message written with it is revealed.
 
 ---
 
@@ -87,15 +87,15 @@ The four screens at the top follow a meetup from start to finish:
 | Settings | Location mode (invisible, foreground; background later), detection radius, encounter criteria | ✅ Done |
 | Blocking | A blocked person disappears everywhere: map, encounters, messages, profiles | ✅ Server side |
 | Account deletion | Deletes the account, its data and photos, after confirmation with a new email code | ✅ Done |
-| Posts | Mandatory photo, blurred location by default, chosen audience (everyone, friends, a list of friends), limited lifetime | ✅ Done |
-| Map | Posts and events around you | 🚧 Server side |
-| Encounters | Detection of people you cross paths with, based on mutual criteria; a week of history with rounded area and time | 🚧 Server side |
-| Connections | Meeting in person and scanning the other's QR code makes you friends | 🚧 In progress |
-| Likes and matches | Secret like on a friend's profile, with a message revealed only on a match | 📋 Planned |
-| Messaging | Conversations between friends, private or in groups | 📋 Planned |
-| Groups and events | A public group becomes an event on the map | 📋 Planned |
-| Push notifications | Through Firebase Cloud Messaging | 📋 Planned |
-| Moderation | Reports and admin tools | 📋 Planned |
+| Posts | Mandatory photo, blurred location by default or an exact point, place picked on the map near you, limited lifetime. Audiences for friends: server side | ✅ Done |
+| Map | Posts around you, as a blurred area or a point. Events: server side | ✅ Done |
+| Encounters | Detection of people you cross paths with, based on mutual criteria; a week of history with rounded times and a distance range | ✅ Done |
+| Connections | One of you scans the other's QR code and you become friends. The code changes every 2 minutes, works once, and the connection can be undone | ✅ Done |
+| Likes and matches | Secret like on a friend's profile, with a message revealed only on a match | 🚧 Server side |
+| Messaging | Live conversations between friends, and the chat of each event | 🚧 Server side |
+| Groups and events | A public event on the map: open or on request, a maximum of participants, the exact place for members only | 🚧 Server side |
+| Notifications | In-app notifications for matches and events. Push through Firebase Cloud Messaging later | 🚧 Server side |
+| Moderation | Reports, posts hidden after several reports, account suspensions, reviewed in Supabase Studio | 🚧 Server side |
 
 ---
 
