@@ -67,6 +67,36 @@ void main() {
     expect(NotificationKind.match.isAboutEvent, isFalse);
   });
 
+  test('reads the kinds about private groups', () {
+    for (final code in [
+      'group_invited',
+      'group_removed',
+      'group_blocked_member_joined',
+      'group_handed_over',
+    ]) {
+      expect(NotificationKind.fromCode(code)?.code, code);
+      expect(NotificationKind.fromCode(code)!.isAboutPrivateGroup, isTrue);
+      expect(NotificationKind.fromCode(code)!.isAboutEvent, isFalse);
+    }
+    expect(NotificationKind.eventRemoved.isAboutPrivateGroup, isFalse);
+  });
+
+  test('keeps a notification about a group without a person', () {
+    final notification = notificationFromRow(
+      row({
+        'kind': 'group_handed_over',
+        'user_id': null,
+        'display_name': null,
+        'avatar_path': null,
+        'group_id': 'group-1',
+        'group_title': 'Révisions',
+      }),
+    )!;
+
+    expect(notification.kind, NotificationKind.groupHandedOver);
+    expect(notification.groupTitle, 'Révisions');
+  });
+
   test('keeps a notification about an event without a person', () {
     final notification = notificationFromRow(
       row({

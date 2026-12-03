@@ -131,6 +131,21 @@ abstract final class BusinessRules {
   /// of the launch campus, until each phone's own is used.
   static const String eventTimeZone = 'Europe/Zurich';
 
+  // Private groups
+  //
+  // A chat of several friends, not on the map: its admin invites their own
+  // friends, who accept or decline. All enforced in SQL too
+  // (create_private_groups).
+
+  /// Counted in code points once trimmed.
+  static const int groupTitleMaxLength = 60;
+
+  /// Members of a private group, admin and pending invitations included.
+  static const int privateGroupMembersMax = 50;
+
+  /// Private groups a user can be the admin of at once.
+  static const int privateGroupsMax = 20;
+
   // Encounters
 
   /// Default detection radius of a new user, editable in the settings.
