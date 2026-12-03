@@ -1,5 +1,6 @@
 import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/core/models/location_mode.dart';
+import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/encounters/presentation/location_reporting.dart';
 import 'package:evasion/features/settings/presentation/settings_controller.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
@@ -49,6 +50,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final navigationShell = widget.navigationShell;
     final l10n = AppLocalizations.of(context);
     final mode = ref.watch(settingsControllerProvider).value?.locationMode;
+    final unreadCounts = ref.watch(unreadCountsProvider);
+    final unread = unreadCounts.private + unreadCounts.events;
     return Scaffold(
       body: LocationReporter(
         isSharing: mode == LocationMode.foreground,
@@ -70,8 +73,14 @@ class _AppShellState extends ConsumerState<AppShell> {
             label: l10n.tabCrossings,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline),
-            selectedIcon: const Icon(Icons.chat_bubble),
+            icon: _UnreadBadge(
+              count: unread,
+              child: const Icon(Icons.chat_bubble_outline),
+            ),
+            selectedIcon: _UnreadBadge(
+              count: unread,
+              child: const Icon(Icons.chat_bubble),
+            ),
             label: l10n.tabMessages,
           ),
           NavigationDestination(
@@ -81,6 +90,23 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The user's unread messages, on the messages tab: seen by them only.
+class _UnreadBadge extends StatelessWidget {
+  const _UnreadBadge({required this.count, required this.child});
+
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text(count > 99 ? '99+' : '$count'),
+      child: child,
     );
   }
 }

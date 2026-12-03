@@ -25,6 +25,12 @@ class FakeMessagesRepository implements MessagesRepository {
   /// Conversation ids, by friend id.
   final Map<String, String> conversations = {};
 
+  /// The chats of the user's events: their title, by conversation id.
+  final Map<String, String> eventChats = {};
+
+  /// How many times the conversations were read.
+  int fetches = 0;
+
   /// Every message, the oldest first.
   final List<Message> messages = [];
 
@@ -46,6 +52,11 @@ class FakeMessagesRepository implements MessagesRepository {
     );
     return _add(conversationId, friendId, body);
   }
+
+  /// Adds a message of [senderId] to the chat [conversationId] of an event
+  /// in [eventChats], and sends it to the live streams.
+  Message receiveInEvent(String conversationId, String senderId, String body) =>
+      _add(conversationId, senderId, body);
 
   /// Reports a cut of the live connection to the streams.
   void cutLiveConnection() => _events.addError(const NetworkFailure());
@@ -90,10 +101,24 @@ class FakeMessagesRepository implements MessagesRepository {
 
   @override
   Future<List<ConversationSummary>> fetchConversations() async {
+    fetches++;
     _throwIfFailing();
     final summaries = [
       for (final MapEntry(key: friendId, value: id) in conversations.entries)
-        _summary(id, friendId),
+        _summary(
+          id,
+          ConversationParty.friend(
+            friendId: friendId,
+            displayName: friends[friendId] ?? 'Ancien ami',
+          ),
+          canWrite: friends.containsKey(friendId),
+        ),
+      for (final MapEntry(key: id, value: title) in eventChats.entries)
+        _summary(
+          id,
+          ConversationParty.event(eventId: 'event-$id', title: title),
+          canWrite: true,
+        ),
     ]..sort((a, b) => b.lastActivityAt.compareTo(a.lastActivityAt));
     return summaries;
   }
@@ -145,21 +170,25 @@ class FakeMessagesRepository implements MessagesRepository {
     return message;
   }
 
-  bool _canWrite(String conversationId) => conversations.entries.any(
-    (entry) => entry.value == conversationId && friends.containsKey(entry.key),
-  );
+  bool _canWrite(String conversationId) =>
+      eventChats.containsKey(conversationId) ||
+      conversations.entries.any(
+        (entry) =>
+            entry.value == conversationId && friends.containsKey(entry.key),
+      );
 
-  ConversationSummary _summary(String id, String friendId) {
+  ConversationSummary _summary(
+    String id,
+    ConversationParty party, {
+    required bool canWrite,
+  }) {
     final own = messages.where((message) => message.conversationId == id);
     final last = own.lastOrNull;
     final read = readAt[id];
     return ConversationSummary(
       id: id,
-      party: ConversationParty.friend(
-        friendId: friendId,
-        displayName: friends[friendId] ?? 'Ancien ami',
-      ),
-      canWrite: friends.containsKey(friendId),
+      party: party,
+      canWrite: canWrite,
       lastActivityAt: last?.sentAt ?? DateTime(2026),
       unreadCount: own
           .where(

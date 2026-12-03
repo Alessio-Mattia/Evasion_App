@@ -1,28 +1,127 @@
 import 'package:evasion/app/router/app_routes.dart';
-import 'package:evasion/core/widgets/tab_placeholder.dart';
+import 'package:evasion/core/widgets/failure_snack_bar.dart';
+import 'package:evasion/features/chat/domain/conversation.dart';
+import 'package:evasion/features/chat/presentation/conversation_tile.dart';
+import 'package:evasion/features/chat/presentation/conversations_controller.dart';
+import 'package:evasion/features/chat/presentation/messages_empty.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// The messages between friends. For now, the way to make friends: the QR
-/// code button.
-class MessagingScreen extends StatelessWidget {
+/// The messages: private conversations with friends, and the chats of the
+/// user's events, in two separate tabs so that one is never taken for the
+/// other.
+class MessagingScreen extends ConsumerWidget {
   const MessagingScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.qr_code_2),
-            tooltip: l10n.connectOpen,
-            onPressed: () => context.push(AppRoutes.connect),
+    final unread = ref.watch(unreadCountsProvider);
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.tabMessages),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.qr_code_2),
+              tooltip: l10n.connectOpen,
+              onPressed: () => context.push(AppRoutes.connect),
+            ),
+          ],
+          bottom: TabBar(
+            tabs: [
+              _CountedTab(
+                label: l10n.messagesTabPrivate,
+                count: unread.private,
+              ),
+              _CountedTab(label: l10n.messagesTabEvents, count: unread.events),
+            ],
           ),
+        ),
+        body: const TabBarView(
+          children: [
+            _ConversationList(events: false),
+            _ConversationList(events: true),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A tab and its unread messages, if any.
+class _CountedTab extends StatelessWidget {
+  const _CountedTab({required this.label, required this.count});
+
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tab(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Text(label),
+          if (count > 0)
+            Semantics(
+              label: AppLocalizations.of(context).unreadMessages(count),
+              child: ExcludeSemantics(
+                child: Badge(label: Text(count > 99 ? '99+' : '$count')),
+              ),
+            ),
         ],
       ),
-      body: TabPlaceholder(title: l10n.tabMessages),
+    );
+  }
+}
+
+/// The private conversations, or the chats of events.
+class _ConversationList extends ConsumerWidget {
+  const _ConversationList({required this.events});
+
+  final bool events;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(conversationsControllerProvider.notifier);
+    return switch (ref.watch(conversationsControllerProvider)) {
+      AsyncValue(:final value?) => RefreshIndicator(
+        onRefresh: controller.refresh,
+        child: _list(
+          value
+              .where(
+                (conversation) => (conversation.party is EventParty) == events,
+              )
+              .toList(),
+        ),
+      ),
+      AsyncValue(:final error?) => MessagesEmpty(
+        message: failureMessage(context, error),
+        action: FilledButton(
+          onPressed: () => ref.invalidate(conversationsControllerProvider),
+          child: Text(AppLocalizations.of(context).retry),
+        ),
+      ),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
+  }
+
+  Widget _list(List<ConversationSummary> conversations) {
+    if (conversations.isEmpty) {
+      return events ? const EventChatsEmpty() : const PrivateChatsEmpty();
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: conversations.length,
+      // Opening a conversation comes with its screen.
+      itemBuilder: (context, index) =>
+          ConversationTile(conversation: conversations[index]),
     );
   }
 }

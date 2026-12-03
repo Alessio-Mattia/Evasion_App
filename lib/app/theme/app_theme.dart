@@ -138,6 +138,12 @@ abstract final class AppTheme {
       ),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant),
       listTileTheme: ListTileThemeData(iconColor: scheme.onSurfaceVariant),
+      // Unread messages: Aura, the colour of links between people, rather
+      // than the alarming error red.
+      badgeTheme: BadgeThemeData(
+        backgroundColor: scheme.secondary,
+        textColor: scheme.onSecondary,
+      ),
     );
   }
 

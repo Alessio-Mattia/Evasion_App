@@ -7,6 +7,7 @@ import 'package:evasion/core/services/photo_picker.dart';
 import 'package:evasion/core/storage/storage_images.dart';
 import 'package:evasion/features/auth/data/supabase_auth_repository.dart';
 import 'package:evasion/features/auth/domain/auth_repository.dart';
+import 'package:evasion/features/chat/data/supabase_messages_repository.dart';
 import 'package:evasion/features/connections/data/supabase_connections_repository.dart';
 import 'package:evasion/features/encounters/data/supabase_encounters_repository.dart';
 import 'package:evasion/features/onboarding/data/supabase_onboarding_repository.dart';
@@ -21,6 +22,7 @@ import 'fake_connections_repository.dart';
 import 'fake_encounters_repository.dart';
 import 'fake_location_service.dart';
 import 'fake_map_view.dart';
+import 'fake_messages_repository.dart';
 import 'fake_photo_picker.dart';
 import 'fake_posts_repository.dart';
 import 'fake_profile_repositories.dart';
@@ -34,7 +36,7 @@ import 'fake_storage_images.dart';
 /// [photoPicker] replaces the phone's gallery and camera, [storageImages]
 /// the links to private photos, [location] the phone's position and [posts]
 /// the posts, [map] the native map, [connections] the friends and QR codes,
-/// and [scanner] the camera reading them.
+/// [scanner] the camera reading them, and [messages] the conversations.
 Future<void> pumpEvasionApp(
   WidgetTester tester, {
   AuthRepository? authRepository,
@@ -48,6 +50,7 @@ Future<void> pumpEvasionApp(
   FakeEncountersRepository? encounters,
   FakeConnectionsRepository? connections,
   FakeScannerView? scanner,
+  FakeMessagesRepository? messages,
 }) async {
   final store = profiles ?? FakeProfileStore(completeProfile(testUser.id));
   await tester.pumpWidget(
@@ -80,6 +83,9 @@ Future<void> pumpEvasionApp(
         ),
         connectionsRepositoryProvider.overrideWithValue(
           connections ?? FakeConnectionsRepository(),
+        ),
+        messagesRepositoryProvider.overrideWithValue(
+          messages ?? FakeMessagesRepository(),
         ),
         // The camera cannot run in widget tests either.
         scannerViewBuilderProvider.overrideWithValue(

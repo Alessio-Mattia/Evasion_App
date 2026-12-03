@@ -16,6 +16,11 @@ void main() {
   final theme = AppTheme.dark;
   final scheme = theme.colorScheme;
 
+  test('badges use Aura, not the error red', () {
+    expect(theme.badgeTheme.backgroundColor, theme.colorScheme.secondary);
+    expect(theme.badgeTheme.backgroundColor, isNot(theme.colorScheme.error));
+  });
+
   test('the theme is dark', () {
     expect(theme.brightness, Brightness.dark);
     expect(theme.scaffoldBackgroundColor, scheme.surface);
