@@ -10,8 +10,8 @@ part 'create_post_controller.g.dart';
 
 /// Publishes a post of [userId]: reads the phone's position once, then
 /// creates the post. The state is loading meanwhile, then data, or an error
-/// holding an `AppFailure`, a `LocationAccessDenied`, a
-/// `LocationServiceDisabled` or a `TimeoutException`.
+/// holding an `AppFailure`, a `LocationFailure` when the position could not
+/// be read.
 @riverpod
 class CreatePostController extends _$CreatePostController {
   @override

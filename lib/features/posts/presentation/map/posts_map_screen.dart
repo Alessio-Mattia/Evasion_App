@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/core/config/business_rules.dart';
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/map/map_view.dart';
 import 'package:evasion/core/models/geo_point.dart';
 import 'package:evasion/core/services/location_service.dart';
@@ -42,7 +43,7 @@ class _PostsMapScreenState extends ConsumerState<PostsMapScreen> {
           .read(locationServiceProvider)
           .currentPosition();
       if (mounted) setState(() => _position = position);
-    } on Exception {
+    } on LocationFailure {
       // Refused, turned off or not found: the map stays on the campus.
     }
   }

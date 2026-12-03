@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:evasion/core/config/business_rules.dart';
 import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/photos/photo_file.dart';
@@ -71,13 +69,13 @@ void main() {
 
   group('without a position, nothing is sent', () {
     for (final (name, failure) in [
-      ('location refused', const LocationAccessDenied(permanently: false)),
+      ('location refused', const LocationFailure(LocationProblem.denied)),
       (
         'location refused for good',
-        const LocationAccessDenied(permanently: true),
+        const LocationFailure(LocationProblem.deniedForever),
       ),
-      ('location turned off', const LocationServiceDisabled()),
-      ('no position in time', TimeoutException('no fix')),
+      ('location turned off', const LocationFailure(LocationProblem.disabled)),
+      ('no position in time', const LocationFailure(LocationProblem.timeout)),
     ]) {
       test(name, () async {
         location.error = failure;

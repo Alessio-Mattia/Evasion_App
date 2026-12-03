@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/models/geo_point.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
@@ -5,18 +8,28 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'location_service.g.dart';
 
-/// The user refused access to their position, possibly for good: then only
-/// the phone's settings can grant it again ([LocationService.openSettings]).
-class LocationAccessDenied implements Exception {
-  const LocationAccessDenied({required this.permanently});
-
-  final bool permanently;
-}
-
-/// Location is turned off on the phone.
-class LocationServiceDisabled implements Exception {
-  const LocationServiceDisabled();
-}
+/// The [LocationFailure] for an error of geolocator while reading the
+/// position, or the error itself when it is not about the position.
+Object locationFailureFrom(Object error, StackTrace stackTrace) =>
+    switch (error) {
+      LocationFailure() => error,
+      LocationServiceDisabledException() => LocationFailure(
+        LocationProblem.disabled,
+        cause: error,
+        stackTrace: stackTrace,
+      ),
+      PermissionDeniedException() => LocationFailure(
+        LocationProblem.denied,
+        cause: error,
+        stackTrace: stackTrace,
+      ),
+      TimeoutException() => LocationFailure(
+        LocationProblem.timeout,
+        cause: error,
+        stackTrace: stackTrace,
+      ),
+      _ => error,
+    };
 
 /// A position read from the phone, with how precise it is: the radius, in
 /// metres, within which the phone is likely to be.
@@ -26,8 +39,7 @@ typedef LocationFix = ({GeoPoint position, double accuracyMeters});
 /// background, and never stored by the app.
 abstract interface class LocationService {
   /// Asks for the permission the first time, then reads the position. Throws
-  /// [LocationServiceDisabled] or [LocationAccessDenied], and a
-  /// `TimeoutException` when no position comes in time.
+  /// a [LocationFailure] when it cannot.
   Future<GeoPoint> currentPosition();
 
   /// The same as [currentPosition], with the accuracy of the position, which
@@ -58,8 +70,19 @@ class DeviceLocationService implements LocationService {
 
   @override
   Future<LocationFix> currentFix() async {
+    try {
+      return await _readFix();
+    } catch (error, stackTrace) {
+      Error.throwWithStackTrace(
+        locationFailureFrom(error, stackTrace),
+        stackTrace,
+      );
+    }
+  }
+
+  Future<LocationFix> _readFix() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw const LocationServiceDisabled();
+      throw const LocationFailure(LocationProblem.disabled);
     }
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
@@ -67,14 +90,16 @@ class DeviceLocationService implements LocationService {
     }
     switch (permission) {
       case LocationPermission.denied:
-        throw const LocationAccessDenied(permanently: false);
+        throw const LocationFailure(LocationProblem.denied);
       case LocationPermission.deniedForever:
-        throw const LocationAccessDenied(permanently: true);
+        throw const LocationFailure(LocationProblem.deniedForever);
       case LocationPermission.whileInUse ||
           LocationPermission.always ||
           LocationPermission.unableToDetermine:
         break;
     }
+    // Location can be turned off, or the permission revoked, meanwhile: the
+    // errors of geolocator are turned into a LocationFailure above.
     final position = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(timeLimit: _timeLimit),
     );

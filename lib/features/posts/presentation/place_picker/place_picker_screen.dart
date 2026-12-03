@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:evasion/core/config/business_rules.dart';
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/map/map_view.dart';
 import 'package:evasion/core/models/geo_point.dart';
 import 'package:evasion/core/services/location_service.dart';
@@ -40,7 +41,7 @@ class _PlacePickerScreenState extends ConsumerState<PlacePickerScreen> {
     try {
       final device = await ref.read(locationServiceProvider).currentPosition();
       if (mounted) setState(() => _device = device);
-    } on Exception {
+    } on LocationFailure {
       // Without the phone's position, no place can be checked.
       if (mounted) setState(() => _locationFailed = true);
     }

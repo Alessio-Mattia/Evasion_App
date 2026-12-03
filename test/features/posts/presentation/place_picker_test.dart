@@ -1,5 +1,5 @@
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/models/geo_point.dart';
-import 'package:evasion/core/services/location_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -101,7 +101,7 @@ void main() {
   });
 
   testWidgets('without the position, nothing can be chosen', (tester) async {
-    location.error = const LocationServiceDisabled();
+    location.error = const LocationFailure(LocationProblem.disabled);
     await openPicker(tester);
     // The map may report an area all the same.
     await moveMapTo(tester, nearby);

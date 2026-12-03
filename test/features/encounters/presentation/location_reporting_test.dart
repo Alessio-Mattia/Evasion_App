@@ -1,4 +1,5 @@
 import 'package:evasion/core/config/business_rules.dart';
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/services/location_service.dart';
 import 'package:evasion/features/encounters/data/supabase_encounters_repository.dart';
 import 'package:evasion/features/encounters/presentation/location_reporting.dart';
@@ -117,7 +118,7 @@ void main() {
     );
 
     test('a refused location sends nothing and fails silently', () async {
-      location.error = const LocationAccessDenied(permanently: false);
+      location.error = const LocationFailure(LocationProblem.denied);
 
       await report();
 

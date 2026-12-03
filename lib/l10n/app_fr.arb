@@ -746,5 +746,11 @@
   "crossingNoteTodayWithDistance": "Vos chemins se sont croisés aujourd'hui, vers {time}, {distance}.",
   "@crossingNoteTodayWithDistance": {"description": "On the profile of someone crossed today, once the distance is known.", "placeholders": {"time": {"type": "String", "example": "14 h 30"}, "distance": {"type": "String", "example": "à moins de 50 m"}}},
   "crossingNoteDayWithDistance": "Vos chemins se sont croisés {day}, vers {time}, {distance}.",
-  "@crossingNoteDayWithDistance": {"description": "On the profile of someone crossed earlier this week, with the distance.", "placeholders": {"day": {"type": "String", "example": "lundi"}, "time": {"type": "String", "example": "18 h"}, "distance": {"type": "String", "example": "à moins de 50 m"}}}
+  "@crossingNoteDayWithDistance": {"description": "On the profile of someone crossed earlier this week, with the distance.", "placeholders": {"day": {"type": "String", "example": "lundi"}, "time": {"type": "String", "example": "18 h"}, "distance": {"type": "String", "example": "à moins de 50 m"}}},
+  "errorLocationDisabled": "Active la localisation de ton téléphone.",
+  "@errorLocationDisabled": {"description": "The phone has location turned off."},
+  "errorLocationDenied": "Evasion a besoin de ta position pour continuer.",
+  "@errorLocationDenied": {"description": "The user refused access to their position, for now."},
+  "errorLocationDeniedForever": "Autorise la localisation dans les réglages du téléphone.",
+  "@errorLocationDeniedForever": {"description": "The user refused access to their position for good."}
 }

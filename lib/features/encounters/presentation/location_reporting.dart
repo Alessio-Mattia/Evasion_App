@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:evasion/core/config/business_rules.dart';
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/services/location_service.dart';
 import 'package:evasion/features/encounters/data/supabase_encounters_repository.dart';
 import 'package:evasion/features/encounters/presentation/crossings_provider.dart';
@@ -44,9 +45,9 @@ class LocationReportingController extends _$LocationReportingController {
           .reportLocation(fix);
       // A kept position may have made a crossing: the list shows it at once.
       if (kept) ref.invalidate(crossingsProvider);
-    } on Exception {
-      // Permission refused, location off, no fix in time, or the server
-      // refusing an invisible user (AppFailure): nothing to send now.
+    } on AppFailure {
+      // Permission refused, location off, no fix in time (LocationFailure),
+      // or the server refusing an invisible user: nothing to send now.
     } finally {
       _reporting = false;
     }

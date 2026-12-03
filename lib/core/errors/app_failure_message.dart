@@ -19,6 +19,12 @@ extension AppFailureMessage on AppFailure {
       TooManyRequestsFailure() => l10n.errorTooManyRequests,
       InvalidInputFailure() => l10n.errorInvalidInput,
       AccountSuspendedFailure() => l10n.errorAccountSuspended,
+      LocationFailure(:final problem) => switch (problem) {
+        LocationProblem.disabled => l10n.errorLocationDisabled,
+        LocationProblem.denied => l10n.errorLocationDenied,
+        LocationProblem.deniedForever => l10n.errorLocationDeniedForever,
+        LocationProblem.timeout => l10n.locationTimeout,
+      },
       UnexpectedFailure() => l10n.errorUnexpected,
     };
   }

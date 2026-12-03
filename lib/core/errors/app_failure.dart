@@ -76,6 +76,33 @@ final class AccountSuspendedFailure extends AppFailure {
   const AccountSuspendedFailure({super.cause, super.stackTrace});
 }
 
+/// Why the phone's position could not be read.
+enum LocationProblem {
+  /// Location is turned off on the phone.
+  disabled,
+
+  /// The user refused access to their position, for now: the app may ask
+  /// again.
+  denied,
+
+  /// The user refused it for good: only the phone's settings can grant it
+  /// again.
+  deniedForever,
+
+  /// No position came in time, for example indoors.
+  timeout,
+}
+
+/// The phone's position could not be read, because of [problem].
+final class LocationFailure extends AppFailure {
+  const LocationFailure(this.problem, {super.cause, super.stackTrace});
+
+  final LocationProblem problem;
+
+  /// Whether only the phone's settings can fix it: offer to open them.
+  bool get needsSettings => problem == LocationProblem.deniedForever;
+}
+
 /// Anything not covered above.
 final class UnexpectedFailure extends AppFailure {
   const UnexpectedFailure({super.cause, super.stackTrace});

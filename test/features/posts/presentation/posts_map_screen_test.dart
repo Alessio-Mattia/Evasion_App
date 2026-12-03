@@ -1,7 +1,7 @@
 import 'package:evasion/core/config/business_rules.dart';
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/map/map_view.dart';
 import 'package:evasion/core/models/geo_point.dart';
-import 'package:evasion/core/services/location_service.dart';
 import 'package:evasion/features/posts/domain/post.dart';
 import 'package:evasion/features/posts/presentation/map/post_card.dart';
 import 'package:evasion/features/posts/presentation/map/posts_map_screen.dart';
@@ -73,7 +73,7 @@ void main() {
   });
 
   testWidgets('without the location, stays on the campus', (tester) async {
-    location.error = const LocationAccessDenied(permanently: false);
+    location.error = const LocationFailure(LocationProblem.denied);
 
     await openMap(tester);
 

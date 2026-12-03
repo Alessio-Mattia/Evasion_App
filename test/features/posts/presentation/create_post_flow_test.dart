@@ -1,5 +1,4 @@
 import 'package:evasion/core/errors/app_failure.dart';
-import 'package:evasion/core/services/location_service.dart';
 import 'package:evasion/core/services/photo_picker.dart';
 import 'package:evasion/features/posts/domain/post.dart';
 import 'package:flutter/material.dart';
@@ -134,7 +133,7 @@ void main() {
   testWidgets('a location refused for good leads to the settings', (
     tester,
   ) async {
-    location.error = const LocationAccessDenied(permanently: true);
+    location.error = const LocationFailure(LocationProblem.deniedForever);
     await openForm(tester);
     await choosePhoto(tester);
 

@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:evasion/core/config/business_rules.dart';
 import 'package:evasion/core/errors/app_failure.dart';
-import 'package:evasion/core/services/location_service.dart';
 import 'package:evasion/core/widgets/failure_snack_bar.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -17,13 +14,13 @@ void showPublishError(
 }) {
   final l10n = AppLocalizations.of(context);
   final (message, canOpenSettings) = switch (error) {
-    LocationAccessDenied(permanently: true) => (
-      l10n.locationDeniedForever,
-      true,
-    ),
-    LocationAccessDenied() => (l10n.locationDenied, false),
-    LocationServiceDisabled() => (l10n.locationDisabled, false),
-    TimeoutException() => (l10n.locationTimeout, false),
+    // Said for a post, more precisely than the generic messages.
+    LocationFailure(:final problem) => switch (problem) {
+      LocationProblem.deniedForever => (l10n.locationDeniedForever, true),
+      LocationProblem.denied => (l10n.locationDenied, false),
+      LocationProblem.disabled => (l10n.locationDisabled, false),
+      LocationProblem.timeout => (l10n.locationTimeout, false),
+    },
     // The server refuses a chosen place too far from the phone.
     InvalidInputFailure() when placeChosen => (
       l10n.createPostPlaceTooFar(

@@ -1,3 +1,4 @@
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/models/geo_point.dart';
 import 'package:evasion/core/services/location_service.dart';
 
@@ -5,13 +6,13 @@ import 'package:evasion/core/services/location_service.dart';
 const GeoPoint testPosition = (latitude: 46.52, longitude: 6.63);
 
 /// Returns [position] instead of asking the phone. Set [error] to make the
-/// next reads fail, for example with `LocationAccessDenied`.
+/// next reads fail, with a `LocationFailure`.
 class FakeLocationService implements LocationService {
   GeoPoint position = testPosition;
 
   /// Precise enough for crossings by default, as a phone outdoors.
   double accuracyMeters = 10;
-  Exception? error;
+  LocationFailure? error;
   int reads = 0;
   int settingsOpened = 0;
 
