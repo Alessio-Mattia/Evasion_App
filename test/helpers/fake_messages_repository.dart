@@ -28,6 +28,10 @@ class FakeMessagesRepository implements MessagesRepository {
   /// The chats of the user's events: their title, by conversation id.
   final Map<String, String> eventChats = {};
 
+  /// The chats of the user's private groups: their title, by conversation
+  /// id.
+  final Map<String, String> groupChats = {};
+
   /// How many times the conversations were read.
   int fetches = 0;
 
@@ -54,9 +58,13 @@ class FakeMessagesRepository implements MessagesRepository {
   }
 
   /// Adds a message of [senderId] to the chat [conversationId] of an event
-  /// in [eventChats], and sends it to the live streams.
-  Message receiveInEvent(String conversationId, String senderId, String body) =>
-      _add(conversationId, senderId, body);
+  /// in [eventChats] or a group in [groupChats], and sends it to the live
+  /// streams.
+  Message receiveInGroupChat(
+    String conversationId,
+    String senderId,
+    String body,
+  ) => _add(conversationId, senderId, body);
 
   /// Reports a cut of the live connection to the streams.
   void cutLiveConnection() => _events.addError(const NetworkFailure());
@@ -119,6 +127,12 @@ class FakeMessagesRepository implements MessagesRepository {
           ConversationParty.event(eventId: 'event-$id', title: title),
           canWrite: true,
         ),
+      for (final MapEntry(key: id, value: title) in groupChats.entries)
+        _summary(
+          id,
+          ConversationParty.group(groupId: 'group-$id', title: title),
+          canWrite: true,
+        ),
     ]..sort((a, b) => b.lastActivityAt.compareTo(a.lastActivityAt));
     return summaries;
   }
@@ -172,6 +186,7 @@ class FakeMessagesRepository implements MessagesRepository {
 
   bool _canWrite(String conversationId) =>
       eventChats.containsKey(conversationId) ||
+      groupChats.containsKey(conversationId) ||
       conversations.entries.any(
         (entry) =>
             entry.value == conversationId && friends.containsKey(entry.key),

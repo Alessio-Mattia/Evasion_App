@@ -25,6 +25,7 @@ class ConversationTile extends StatelessWidget {
         displayName,
         _Avatar.person(avatarPath),
       ),
+      GroupParty(:final title) => (title, const _Avatar.group()),
       EventParty(:final title) => (title, const _Avatar.event()),
     };
 
@@ -94,13 +95,16 @@ class ConversationTile extends StatelessWidget {
 /// "99+" beyond 99, so that the badge keeps its size.
 String _count(int count) => count > 99 ? '99+' : '$count';
 
-/// A friend's photo, or the sign of an event's chat.
+/// A friend's photo, or the sign of a group's or an event's chat.
 class _Avatar extends StatelessWidget {
-  const _Avatar.person(this.path) : isEvent = false;
-  const _Avatar.event() : path = null, isEvent = true;
+  const _Avatar.person(this.path) : icon = null;
+  const _Avatar.group() : path = null, icon = Icons.group_outlined;
+  const _Avatar.event() : path = null, icon = Icons.groups_2_outlined;
 
   final String? path;
-  final bool isEvent;
+
+  /// The sign of a chat of several people; null for a friend.
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -109,19 +113,16 @@ class _Avatar extends StatelessWidget {
     return ClipOval(
       child: SizedBox.square(
         dimension: 52,
-        child: switch ((isEvent, path)) {
-          (true, _) => ColoredBox(
+        child: switch ((icon, path)) {
+          (final icon?, _) => ColoredBox(
             color: colors.secondaryContainer,
-            child: Icon(
-              Icons.groups_2_outlined,
-              color: colors.onSecondaryContainer,
-            ),
+            child: Icon(icon, color: colors.onSecondaryContainer),
           ),
-          (false, final path?) => StorageImage(
+          (null, final path?) => StorageImage(
             bucket: StorageBucket.avatars,
             path: path,
           ),
-          (false, null) => ColoredBox(color: colors.surfaceContainerHighest),
+          (null, null) => ColoredBox(color: colors.surfaceContainerHighest),
         },
       ),
     );

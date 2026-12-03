@@ -9,9 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// The messages: private conversations with friends, and the chats of the
-/// user's events, in two separate tabs so that one is never taken for the
-/// other.
+/// The messages: private conversations, with friends and in private groups,
+/// and the chats of the user's events, in two separate tabs so that a public
+/// event's chat is never taken for a private one.
 class MessagingScreen extends ConsumerWidget {
   const MessagingScreen({super.key});
 

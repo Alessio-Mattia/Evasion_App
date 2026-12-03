@@ -71,8 +71,8 @@ class ConversationsController extends _$ConversationsController {
   }
 }
 
-/// Unread messages of the user, in their private conversations and in the
-/// chats of their events.
+/// Unread messages of the user, in their private conversations (with friends
+/// and in private groups) and in the chats of their events.
 typedef UnreadCounts = ({int private, int events});
 
 @Riverpod(keepAlive: true)
@@ -84,7 +84,7 @@ UnreadCounts unreadCounts(Ref ref) {
   var events = 0;
   for (final conversation in conversations) {
     switch (conversation.party) {
-      case FriendParty():
+      case FriendParty() || GroupParty():
         private += conversation.unreadCount;
       case EventParty():
         events += conversation.unreadCount;

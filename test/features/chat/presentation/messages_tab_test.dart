@@ -42,18 +42,37 @@ void main() {
   ) async {
     messages
       ..receive('noe', 'Salut !')
+      ..groupChats['chat-2'] = 'Coloc'
+      ..receiveInGroupChat('chat-2', 'lea', 'Courses ce soir ?')
       ..eventChats['chat-1'] = 'Pique-nique'
-      ..receiveInEvent('chat-1', 'sam', 'On se retrouve à 19 h ?');
+      ..receiveInGroupChat('chat-1', 'sam', 'On se retrouve à 19 h ?');
 
     await openMessages(tester);
 
+    // Private: friends and private groups, each with its own sign.
     expect(tileOf('Noé'), findsOneWidget);
+    expect(tileOf('Coloc'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: tileOf('Coloc'),
+        matching: find.byIcon(Icons.group_outlined),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Pique-nique'), findsNothing);
 
     await showEvents(tester);
     expect(tileOf('Pique-nique'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: tileOf('Pique-nique'),
+        matching: find.byIcon(Icons.groups_2_outlined),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('On se retrouve à 19 h ?'), findsOneWidget);
     expect(find.text('Noé'), findsNothing);
+    expect(find.text('Coloc'), findsNothing);
   });
 
   testWidgets('the previews say who wrote last, or what happened', (
@@ -86,9 +105,10 @@ void main() {
   ) async {
     messages
       ..receive('noe', 'Un')
-      ..receive('noe', 'Deux')
+      ..groupChats['chat-2'] = 'Coloc'
+      ..receiveInGroupChat('chat-2', 'lea', 'Deux')
       ..eventChats['chat-1'] = 'Pique-nique'
-      ..receiveInEvent('chat-1', 'sam', 'Trois');
+      ..receiveInGroupChat('chat-1', 'sam', 'Trois');
 
     await openMessages(tester);
 
@@ -99,7 +119,9 @@ void main() {
     expect(badgeIn(find.byType(TabBar), '2'), findsOneWidget);
     expect(badgeIn(find.byType(TabBar), '1'), findsOneWidget);
     expect(badgeIn(find.byType(NavigationBar), '3'), findsOneWidget);
-    expect(badgeIn(tileOf('Noé'), '2'), findsOneWidget);
+    // Private counts the friend and the private group.
+    expect(badgeIn(tileOf('Noé'), '1'), findsOneWidget);
+    expect(badgeIn(tileOf('Coloc'), '1'), findsOneWidget);
   });
 
   testWidgets('a message received shows at once, without a refresh', (
