@@ -21,6 +21,13 @@ sealed class ConversationParty with _$ConversationParty {
     required String eventId,
     required String title,
   }) = EventParty;
+
+  /// The chat of a private group of friends the user is a member of. Its
+  /// members come from `GroupsRepository.fetchMembers`, as for an event.
+  const factory ConversationParty.group({
+    required String groupId,
+    required String title,
+  }) = GroupParty;
 }
 
 /// A conversation of the signed-in user, as shown in their list of
@@ -32,8 +39,8 @@ abstract class ConversationSummary with _$ConversationSummary {
     required ConversationParty party,
 
     /// False once they are no longer friends: the history stays readable,
-    /// but nobody can write. Always true in the chat of an event, which the
-    /// user leaves with the event.
+    /// but nobody can write. Always true in the chat of an event or a
+    /// group, which the user leaves with it.
     required bool canWrite,
 
     /// When the last message was sent, or the conversation opened (for an
@@ -102,10 +109,15 @@ ConversationParty? _partyFromRow(Map<String, dynamic> row) {
         avatarPath: row['avatar_path'] as String?,
       );
     case 'group':
-      final eventId = row['group_id'];
+      final groupId = row['group_id'];
       final title = row['group_title'];
-      if (eventId is! String || title is! String) return null;
-      return ConversationParty.event(eventId: eventId, title: title);
+      if (groupId is! String || title is! String) return null;
+      return switch (row['group_kind'] ?? 'event') {
+        'event' => ConversationParty.event(eventId: groupId, title: title),
+        'private' => ConversationParty.group(groupId: groupId, title: title),
+        // A kind of group added later.
+        _ => null,
+      };
     default:
       // A kind added later.
       return null;

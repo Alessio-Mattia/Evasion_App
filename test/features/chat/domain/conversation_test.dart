@@ -76,6 +76,37 @@ void main() {
     expect(conversation.unreadCount, 2);
   });
 
+  test('reads the chat of a private group', () {
+    final conversation = conversationFromRow({
+      ...row(),
+      'kind': 'group',
+      'user_id': null,
+      'display_name': null,
+      'avatar_path': null,
+      'group_id': 'group-1',
+      'group_title': 'Révisions',
+      'group_kind': 'private',
+    })!;
+
+    expect(
+      conversation.party,
+      const ConversationParty.group(groupId: 'group-1', title: 'Révisions'),
+    );
+  });
+
+  test('leaves out a kind of group it does not know', () {
+    expect(
+      conversationFromRow({
+        ...row(),
+        'kind': 'group',
+        'group_id': 'group-1',
+        'group_title': 'Révisions',
+        'group_kind': 'club',
+      }),
+      isNull,
+    );
+  });
+
   test('reads a private conversation from a server without kinds', () {
     expect(conversationFromRow(row())!.party, isA<FriendParty>());
   });
