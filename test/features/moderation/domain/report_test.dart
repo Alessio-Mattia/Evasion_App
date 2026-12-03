@@ -8,6 +8,7 @@ void main() {
       'profile',
       'post',
       'message',
+      'group',
     ]);
     expect(ReportReason.values.map((reason) => reason.sqlName), [
       'inappropriate',
@@ -15,6 +16,7 @@ void main() {
       'fake_profile',
       'spam',
       'minor',
+      'dangerous',
       'other',
     ]);
   });
