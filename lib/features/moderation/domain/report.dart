@@ -4,7 +4,10 @@ import 'package:evasion/core/config/business_rules.dart';
 enum ReportTarget {
   profile('profile'),
   post('post'),
-  message('message');
+  message('message'),
+
+  /// An event on the map.
+  group('group');
 
   const ReportTarget(this.sqlName);
 
@@ -28,6 +31,9 @@ enum ReportReason {
 
   /// Someone who seems under age.
   minor('minor'),
+
+  /// An event that puts people in danger.
+  dangerous('dangerous'),
 
   /// Anything else: say what in the details.
   other('other');

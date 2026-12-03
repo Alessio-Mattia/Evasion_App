@@ -315,9 +315,10 @@ abstract final class BusinessRules {
 
   // Moderation
   //
-  // Anyone can report a profile, a post or a message they see. A reported
-  // post or message disappears for whoever reported it; a reported profile
-  // does not, the app offers to block the person instead.
+  // Anyone can report a profile, a post, a message or an event they see,
+  // and a person they blocked. A reported post, message or event disappears
+  // for whoever reported it (an event stays for its members); a reported
+  // profile does not, the app offers to block the person instead.
 
   /// Optional details of a report, counted in code points once trimmed.
   /// Also enforced in SQL (report_content).
@@ -330,6 +331,11 @@ abstract final class BusinessRules {
   /// Different people reporting a post hide it for everyone but its author,
   /// until a review. Also enforced in SQL (report_content).
   static const int postReportsBeforeHidden = 3;
+
+  /// Different people reporting an event take it off the map for everyone
+  /// but its members, and nobody can join it any more, until a review.
+  /// Also enforced in SQL (report_content).
+  static const int eventReportsBeforeHidden = 3;
 
   /// How long reports are kept, also after the accounts are deleted.
   /// Also enforced in SQL (purge_old_reports).
