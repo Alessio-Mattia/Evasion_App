@@ -31,10 +31,29 @@ enum NotificationKind {
 
   /// The organizer left: the user organizes the event from now on.
   /// Without a person.
-  eventHandedOver('event_handed_over');
+  eventHandedOver('event_handed_over'),
+
+  /// [AppNotification.userId], the admin, invited the user to a private
+  /// group: answer with `GroupsRepository.respondToInvitation`.
+  groupInvited('group_invited'),
+
+  /// The admin removed the user from a private group.
+  groupRemoved('group_removed'),
+
+  /// Someone the user blocked joined a private group of the user. Without a
+  /// person: the user finds who in the member list.
+  groupBlockedMemberJoined('group_blocked_member_joined'),
+
+  /// The admin left: the user is the admin of the group from now on.
+  /// Without a person.
+  groupHandedOver('group_handed_over');
 
   /// Whether it is about an event, which keeps it even without a person.
   bool get isAboutEvent => code.startsWith('event_');
+
+  /// Whether it is about a private group, which keeps it even without a
+  /// person.
+  bool get isAboutPrivateGroup => code.startsWith('group_');
 
   const NotificationKind(this.code);
 
@@ -72,11 +91,11 @@ abstract class AppNotification with _$AppNotification {
     /// Null while unread.
     DateTime? readAt,
 
-    /// The event concerned, for the kinds about events; null once the
-    /// event is deleted, for example cancelled.
+    /// The event or group concerned, for the kinds about them; null once the
+    /// event or group is deleted, for example cancelled.
     String? groupId,
 
-    /// The title of the event concerned, kept after it is deleted.
+    /// The title of the event or group concerned, kept after it is deleted.
     String? groupTitle,
   }) = _AppNotification;
 }
@@ -87,7 +106,11 @@ AppNotification? notificationFromRow(Map<String, dynamic> row) {
   final kind = NotificationKind.fromCode(row['kind']);
   final displayName = row['display_name'];
   if (kind == null) return null;
-  if (displayName is! String && !kind.isAboutEvent) return null;
+  if (displayName is! String &&
+      !kind.isAboutEvent &&
+      !kind.isAboutPrivateGroup) {
+    return null;
+  }
   final readAt = row['read_at'];
   return AppNotification(
     id: row['id'] as String,
