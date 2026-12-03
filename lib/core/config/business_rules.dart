@@ -285,6 +285,10 @@ abstract final class BusinessRules {
   /// delivered (measured locally: under 3 s). App side only.
   static const Duration liveMessagesCatchUpDelay = Duration(seconds: 5);
 
+  /// How long the list of conversations waits after a live message before
+  /// it reloads, so that a burst of messages reloads it once. App side only.
+  static const Duration conversationsReloadDelay = Duration(milliseconds: 300);
+
   // Posts
 
   /// Side of the grid cells of fuzzy posts: a fuzzy post shows at the centre

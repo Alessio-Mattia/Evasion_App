@@ -142,7 +142,13 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.messages,
-                builder: (context, state) => const MessagingScreen(),
+                builder: (context, state) => switch (ref.read(
+                  currentUserProvider,
+                )) {
+                  final user? => MessagingScreen(userId: user.id),
+                  // Only while signing out: the redirect then leaves the tabs.
+                  null => const SizedBox.shrink(),
+                },
                 routes: [
                   GoRoute(
                     path: 'friend/:${AppRoutes.userIdParameter}',

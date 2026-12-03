@@ -48,6 +48,9 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async => _emit(null);
 
+  /// As if [user] signed in, for example another account on the same phone.
+  void signInAs(AppUser user) => _emit(user);
+
   /// Reauthentication codes sent, and account deletions asked.
   int reauthenticationCodesSent = 0;
   int deleteAccountCalls = 0;
