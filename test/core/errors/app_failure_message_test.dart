@@ -18,6 +18,10 @@ void main() {
     TooManyRequestsFailure(),
     InvalidInputFailure(),
     AccountSuspendedFailure(),
+    LocationFailure(LocationProblem.disabled),
+    LocationFailure(LocationProblem.denied),
+    LocationFailure(LocationProblem.deniedForever),
+    LocationFailure(LocationProblem.timeout),
     UnexpectedFailure(),
   ];
 
@@ -30,5 +34,14 @@ void main() {
 
   test('a network failure shows the network message', () {
     expect(const NetworkFailure().message(l10n), l10n.errorNetwork);
+  });
+
+  test('only a location refused for good needs the settings', () {
+    for (final problem in LocationProblem.values) {
+      expect(
+        LocationFailure(problem).needsSettings,
+        problem == LocationProblem.deniedForever,
+      );
+    }
   });
 }
