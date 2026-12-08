@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(30);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice organizes a picnic, open, and a dinner on request. Bob blocked Eve.
@@ -280,6 +280,26 @@ select is(pg_temp.send('alice', 'picnic', 'Au revoir'), 'error 42501',
   'the organizer who hands over leaves the chat');
 select is(pg_temp.send('bob', 'picnic', 'Je prends le relais'), 'done',
   'the new organizer stays in it');
+select is(
+  pg_temp.value_as('eve', $q$select format('%s %s',
+      last_message_sender_name, last_message_body)
+    from public.my_conversations()$q$),
+  'Bob Je prends le relais',
+  'the list names who wrote the last message of an event'
+);
+
+insert into kept
+select 'relay', id from public.messages where body = 'Je prends le relais';
+select pg_temp.try('bob', format('select public.delete_message(%L)',
+  pg_temp.kept('relay')));
+
+select is(
+  pg_temp.value_as('eve', $q$select format('%s %s',
+      last_message_sender_name, coalesce(last_message_body, '(deleted)'))
+    from public.my_conversations()$q$),
+  'Bob (deleted)',
+  'even once deleted'
+);
 
 -- The dinner ended yesterday.
 update public.groups

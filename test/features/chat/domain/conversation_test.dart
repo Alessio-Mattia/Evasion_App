@@ -38,6 +38,42 @@ void main() {
     );
   });
 
+  test('reads who wrote the last message of a group', () {
+    final conversation = conversationFromRow({
+      ...row(),
+      'user_id': null,
+      'display_name': null,
+      'avatar_path': null,
+      'kind': 'group',
+      'group_id': 'group-1',
+      'group_title': 'Révisions',
+      'group_kind': 'private',
+      'last_message_sender_id': 'user-3',
+      'last_message_sender_name': 'Léa',
+    })!;
+
+    expect(
+      conversation.lastMessage,
+      const LastMessage(
+        isMine: false,
+        body: 'À demain',
+        senderId: 'user-3',
+        senderName: 'Léa',
+      ),
+    );
+  });
+
+  test('a sender no longer in the group has no name', () {
+    final last = conversationFromRow({
+      ...row(),
+      'last_message_sender_id': 'user-3',
+      'last_message_sender_name': null,
+    })!.lastMessage!;
+
+    expect(last.senderId, 'user-3');
+    expect(last.senderName, isNull);
+  });
+
   test('a last message deleted has no text', () {
     final last = conversationFromRow(row(body: null, isMine: true))!
         .lastMessage!;
