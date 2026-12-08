@@ -774,5 +774,21 @@
   "timeYesterday": "Hier",
   "@timeYesterday": {"description": "When something happened yesterday."},
   "unreadMessages": "{count, plural, =1{1 message non lu} other{{count} messages non lus}}",
-  "@unreadMessages": {"description": "Read out by screen readers for an unread badge.", "placeholders": {"count": {"type": "int", "example": "3"}}}
+  "@unreadMessages": {"description": "Read out by screen readers for an unread badge.", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "conversationInputHint": "Écris un message",
+  "@conversationInputHint": {"description": "Hint of the message field."},
+  "conversationSend": "Envoyer",
+  "@conversationSend": {"description": "Tooltip of the send button."},
+  "conversationEmpty": "Écris le premier message.",
+  "@conversationEmpty": {"description": "A conversation without any message."},
+  "conversationFormerMember": "Ancien participant",
+  "@conversationFormerMember": {"description": "Signs a message of someone no longer in the group or the event."},
+  "conversationDeleteTitle": "Supprimer ce message ?",
+  "@conversationDeleteTitle": {"description": "Title of the dialog deleting a message."},
+  "conversationDeleteBody": "Il sera supprimé pour tout le monde.",
+  "@conversationDeleteBody": {"description": "Text of the dialog deleting a message."},
+  "conversationDelete": "Supprimer",
+  "@conversationDelete": {"description": "Button deleting a message."},
+  "dayToday": "Aujourd'hui",
+  "@dayToday": {"description": "Separator above the messages of today."}
 }
