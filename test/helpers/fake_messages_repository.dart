@@ -22,6 +22,9 @@ class FakeMessagesRepository implements MessagesRepository {
   /// The user's friends, by id: their name.
   final Map<String, String> friends = {};
 
+  /// The names of the other members of the group and event chats, by id.
+  final Map<String, String> names = {};
+
   /// Conversation ids, by friend id.
   final Map<String, String> conversations = {};
 
@@ -219,7 +222,12 @@ class FakeMessagesRepository implements MessagesRepository {
           .length,
       lastMessage: last == null
           ? null
-          : LastMessage(isMine: last.senderId == me, body: last.body),
+          : LastMessage(
+              isMine: last.senderId == me,
+              body: last.body,
+              senderId: last.senderId,
+              senderName: names[last.senderId] ?? friends[last.senderId],
+            ),
     );
   }
 

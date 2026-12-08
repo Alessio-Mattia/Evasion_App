@@ -12,8 +12,10 @@ import 'package:evasion/features/auth/presentation/sign_in_code_screen.dart';
 import 'package:evasion/features/auth/presentation/sign_in_email_screen.dart';
 import 'package:evasion/features/auth/presentation/sign_out_button.dart';
 import 'package:evasion/features/chat/presentation/conversation/conversation_screen.dart';
+import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/chat/presentation/messaging_screen.dart';
 import 'package:evasion/features/connections/presentation/connect/connect_screen.dart';
+import 'package:evasion/features/connections/presentation/friends/friends_screen.dart';
 import 'package:evasion/features/encounters/presentation/crossing_note.dart';
 import 'package:evasion/features/encounters/presentation/crossings_screen.dart';
 import 'package:evasion/features/onboarding/presentation/onboarding_screen.dart';
@@ -152,6 +154,47 @@ GoRouter appRouter(Ref ref) {
                   null => const SizedBox.shrink(),
                 },
                 routes: [
+                  GoRoute(
+                    path: 'friends',
+                    builder: (context, state) => switch (ref.read(
+                      currentUserProvider,
+                    )) {
+                      final user? => FriendsScreen(
+                        // The list of friends gives way to the conversation:
+                        // back returns to the messages.
+                        onWrite: (friendId) async {
+                          final id = await ref
+                              .read(
+                                conversationsControllerProvider(user.id)
+                                    .notifier,
+                              )
+                              .open(friendId);
+                          if (context.mounted) {
+                            context.pushReplacement(AppRoutes.conversation(id));
+                          }
+                        },
+                        onOpenProfile: (friendId) =>
+                            context.push(AppRoutes.friendProfile(friendId)),
+                        onConnect: () => context.push(AppRoutes.connect),
+                        // The conversation becomes read only.
+                        onRemoved: () => ref
+                            .read(
+                              conversationsControllerProvider(user.id).notifier,
+                            )
+                            .refresh(),
+                      ),
+                      null => const SizedBox.shrink(),
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'profile/:${AppRoutes.userIdParameter}',
+                        builder: (context, state) => OtherProfileScreen(
+                          userId:
+                              state.pathParameters[AppRoutes.userIdParameter]!,
+                        ),
+                      ),
+                    ],
+                  ),
                   GoRoute(
                     path: 'conversation/:${AppRoutes.conversationIdParameter}',
                     builder: (context, state) {

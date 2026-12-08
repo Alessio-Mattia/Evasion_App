@@ -47,6 +47,7 @@ void main() {
       ..groupChats['chat-2'] = 'Coloc'
       ..receiveInGroupChat('chat-2', 'lea', 'Courses ce soir ?')
       ..eventChats['chat-1'] = 'Pique-nique'
+      ..names['sam'] = 'Sam'
       ..receiveInGroupChat('chat-1', 'sam', 'On se retrouve à 19 h ?');
 
     await openMessages(tester);
@@ -72,7 +73,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('On se retrouve à 19 h ?'), findsOneWidget);
+    expect(find.text('Sam : On se retrouve à 19 h ?'), findsOneWidget);
     expect(find.text('Noé'), findsNothing);
     expect(find.text('Coloc'), findsNothing);
   });
@@ -86,10 +87,13 @@ void main() {
     final id = await messages.sendMessage(withLea, 'Oups');
     await messages.deleteMessage(id);
     messages
-      // Opened, then no longer friends: the history stays, closed.
-      ..conversations['sam'] = 'conversation-sam'
+      // Written to, then no longer friends: the history stays, closed.
+      ..receive('sam', 'Merci pour hier')
+      // Opened without writing: not shown, to either of the two.
       ..conversations['ines'] = 'conversation-ines'
-      ..friends['ines'] = 'Inès';
+      ..friends['ines'] = 'Inès'
+      // A group shows from the start.
+      ..groupChats['chat-2'] = 'Coloc';
 
     await openMessages(tester);
 
@@ -100,6 +104,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text("Aucun message pour l'instant"), findsOneWidget);
+    expect(tileOf('Coloc'), findsOneWidget);
+    expect(find.text('Inès'), findsNothing);
   });
 
   testWidgets('unread messages show on each tab and on the tab bar', (
@@ -189,14 +195,14 @@ void main() {
     await openMessages(tester);
     expect(find.textContaining('connexion'), findsWidgets);
 
-    // Opened meanwhile, without a live event: only the retry shows it.
+    // Joined meanwhile, without a live event: only the retry shows it.
     messages
       ..failure = null
-      ..conversations['noe'] = 'conversation-noe';
+      ..groupChats['chat-2'] = 'Coloc';
     await tester.tap(find.text('Réessayer').first);
     await tester.pumpAndSettle();
 
-    expect(tileOf('Noé'), findsOneWidget);
+    expect(tileOf('Coloc'), findsOneWidget);
   });
 
   testWidgets('another account never sees the previous one\'s messages', (
@@ -221,7 +227,7 @@ void main() {
     messages
       ..conversations.clear()
       ..messages.clear()
-      ..conversations['lea'] = 'conversation-lea';
+      ..groupChats['chat-2'] = 'Coloc';
     auth.signInAs(const AppUser(id: 'user-2', email: 'sam@epfl.ch'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -234,7 +240,7 @@ void main() {
 
     expect(find.text('Noé'), findsNothing);
     expect(find.text('Salut !'), findsNothing);
-    expect(tileOf('Léa'), findsOneWidget);
+    expect(tileOf('Coloc'), findsOneWidget);
     // No unread message left from the previous account.
     expect(
       tester

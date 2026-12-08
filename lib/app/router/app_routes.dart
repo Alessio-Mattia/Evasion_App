@@ -17,6 +17,12 @@ abstract final class AppRoutes {
   static String conversation(String conversationId) =>
       '$messages/conversation/$conversationId';
 
+  /// The user's friends, to write to one.
+  static const String friends = '$messages/friends';
+
+  /// The profile of [userId], opened from the list of friends.
+  static String friendProfile(String userId) => '$friends/profile/$userId';
+
   /// The profile of [userId], opened from their conversation.
   static String conversationProfile(String conversationId, String userId) =>
       '${conversation(conversationId)}/profile/$userId';

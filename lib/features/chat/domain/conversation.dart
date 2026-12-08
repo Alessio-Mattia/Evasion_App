@@ -54,6 +54,15 @@ abstract class ConversationSummary with _$ConversationSummary {
     /// Null while nobody has written yet.
     LastMessage? lastMessage,
   }) = _ConversationSummary;
+
+  const ConversationSummary._();
+
+  /// Whether it shows in the list of conversations. A conversation with a
+  /// friend exists as soon as one of the two opens it, but neither sees it
+  /// in their list before the first message: opening it without writing
+  /// leaves no empty conversation behind. The chat of an event or a group
+  /// shows from the start, as the place to talk about it.
+  bool get isListed => party is! FriendParty || lastMessage != null;
 }
 
 /// The last message of a conversation, for its preview.

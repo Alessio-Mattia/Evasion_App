@@ -156,4 +156,44 @@ void main() {
     );
     expect(conversationFromRow({...row(), 'kind': 'channel'}), isNull);
   });
+
+  test('a conversation with a friend is listed once someone wrote', () {
+    ConversationSummary summary(ConversationParty party, {LastMessage? last}) =>
+        ConversationSummary(
+          id: 'conversation-1',
+          party: party,
+          canWrite: true,
+          lastActivityAt: DateTime.utc(2026, 12, 8),
+          unreadCount: 0,
+          lastMessage: last,
+        );
+    const friend = ConversationParty.friend(
+      friendId: 'user-2',
+      displayName: 'Noé',
+    );
+
+    expect(summary(friend).isListed, isFalse);
+    expect(
+      summary(
+        friend,
+        last: const LastMessage(isMine: true, body: 'Salut'),
+      ).isListed,
+      isTrue,
+    );
+    // A deleted message still counts: someone wrote.
+    expect(
+      summary(friend, last: const LastMessage(isMine: true)).isListed,
+      isTrue,
+    );
+    expect(
+      summary(const ConversationParty.event(eventId: 'e', title: 'Pique-nique'))
+          .isListed,
+      isTrue,
+    );
+    expect(
+      summary(const ConversationParty.group(groupId: 'g', title: 'Coloc'))
+          .isListed,
+      isTrue,
+    );
+  });
 }
