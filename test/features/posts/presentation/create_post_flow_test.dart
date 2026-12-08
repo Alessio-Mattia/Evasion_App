@@ -1,9 +1,12 @@
 import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/services/photo_picker.dart';
+import 'package:evasion/features/connections/presentation/connect/connect_screen.dart';
+import 'package:evasion/features/connections/presentation/friends/friends_picker_screen.dart';
 import 'package:evasion/features/posts/domain/post.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/fake_connections_repository.dart';
 import '../../../helpers/fake_location_service.dart';
 import '../../../helpers/fake_photo_picker.dart';
 import '../../../helpers/fake_posts_repository.dart';
@@ -13,11 +16,18 @@ void main() {
   late FakePostsRepository posts;
   late FakeLocationService location;
   late FakePhotoPicker picker;
+  late FakeConnectionsRepository connections;
 
   setUp(() {
     posts = FakePostsRepository();
     location = FakeLocationService();
     picker = FakePhotoPicker();
+    connections = FakeConnectionsRepository()
+      ..friends.addAll([
+        testFriend(id: 'zoe', name: 'Zoé'),
+        testFriend(id: 'noe', name: 'Noé'),
+        testFriend(id: 'lea', name: 'Léa'),
+      ]);
   });
 
   Future<void> openForm(WidgetTester tester) async {
@@ -26,6 +36,7 @@ void main() {
       posts: posts,
       location: location,
       photoPicker: picker,
+      connections: connections,
     );
     await tester.tap(find.byTooltip('Créer un post'));
     await tester.pumpAndSettle();
@@ -118,16 +129,124 @@ void main() {
     expect(posts.createdDrafts.single.$1.lifetime, const Duration(hours: 6));
   });
 
-  testWidgets('friends cannot be chosen yet', (tester) async {
-    await openForm(tester);
-    await show(tester, find.text("Liste d'amis"));
+  bool chipSelected(WidgetTester tester, String label) => tester
+      .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label))
+      .selected;
 
-    for (final label in ['Amis', "Liste d'amis"]) {
-      final chip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, label),
-      );
-      expect(chip.onSelected, isNull, reason: label);
-    }
+  testWidgets('a post can be for friends only', (tester) async {
+    await openForm(tester);
+    await choosePhoto(tester);
+    expect(
+      find.text('Tout le monde peut le voir sur la carte.'),
+      findsOneWidget,
+    );
+
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Amis'));
+    expect(find.text('Seuls tes amis peuvent le voir.'), findsOneWidget);
+    await tapVisible(tester, publishButton());
+
+    final draft = posts.createdDrafts.single.$1;
+    expect(draft.audience, PostAudience.friends);
+    expect(draft.sentAudienceIds, isEmpty);
+  });
+
+  testWidgets('a post can be for some friends, searched by name', (
+    tester,
+  ) async {
+    await openForm(tester);
+    await choosePhoto(tester);
+
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, "Liste d'amis"));
+    expect(find.byType(FriendsPickerScreen), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Valider'))
+          .onPressed,
+      isNull,
+    );
+
+    await tester.enterText(find.byType(TextField), 'LEA');
+    await tester.pumpAndSettle();
+    expect(find.text('Noé, 23'), findsNothing);
+    await tester.tap(find.text('Léa, 23'));
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zoé, 23'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Valider (2)'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FriendsPickerScreen), findsNothing);
+    expect(chipSelected(tester, "Liste d'amis"), isTrue);
+    expect(find.text('2 amis choisis'), findsOneWidget);
+    await tapVisible(tester, publishButton());
+
+    final draft = posts.createdDrafts.single.$1;
+    expect(draft.audience, PostAudience.selected);
+    // In alphabetical order.
+    expect(draft.sentAudienceIds, ['lea', 'zoe']);
+  });
+
+  testWidgets('the friends chosen can be changed', (tester) async {
+    await openForm(tester);
+    await choosePhoto(tester);
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, "Liste d'amis"));
+    await tester.tap(find.text('Noé, 23'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Valider (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 ami choisi'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Modifier'));
+    // Noé is still checked.
+    expect(
+      tester
+          .widget<CheckboxListTile>(
+            find.ancestor(
+              of: find.text('Noé, 23'),
+              matching: find.byType(CheckboxListTile),
+            ),
+          )
+          .value,
+      isTrue,
+    );
+    await tester.tap(find.text('Léa, 23'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Valider (2)'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, publishButton());
+
+    expect(posts.createdDrafts.single.$1.sentAudienceIds, ['lea', 'noe']);
+  });
+
+  testWidgets('leaving the friends unchosen keeps the audience', (
+    tester,
+  ) async {
+    await openForm(tester);
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, "Liste d'amis"));
+    await tester.tap(find.text('Noé, 23'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FriendsPickerScreen), findsNothing);
+    expect(chipSelected(tester, 'Tout le monde'), isTrue);
+    expect(chipSelected(tester, "Liste d'amis"), isFalse);
+  });
+
+  testWidgets('without friends, choosing some leads to the QR code', (
+    tester,
+  ) async {
+    connections.friends.clear();
+    await openForm(tester);
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, "Liste d'amis"));
+
+    expect(find.textContaining("Tu n'as pas encore d'amis"), findsOneWidget);
+    await tester.tap(find.text('Se connecter'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConnectScreen), findsOneWidget);
   });
 
   testWidgets('a location refused for good leads to the settings', (
