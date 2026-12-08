@@ -449,3 +449,12 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/purge-expired-posts/deno.json"
 entrypoint = "./functions/purge-expired-posts/index.ts"
+
+[functions.send-push]
+enabled = true
+# Called by the database (pg_net) with the project's secret key, which the
+# function checks itself (withSupabase, auth "secret"): it is not a user
+# token. Needs the FIREBASE_SERVICE_ACCOUNT secret to send anything.
+verify_jwt = false
+import_map = "./functions/send-push/deno.json"
+entrypoint = "./functions/send-push/index.ts"
