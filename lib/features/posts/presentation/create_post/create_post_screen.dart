@@ -12,6 +12,7 @@ import 'package:evasion/core/widgets/pick_photo.dart';
 import 'package:evasion/features/posts/domain/post.dart';
 import 'package:evasion/features/posts/domain/post_draft.dart';
 import 'package:evasion/features/posts/presentation/create_post/create_post_controller.dart';
+import 'package:evasion/features/posts/presentation/create_post/post_audience_section.dart';
 import 'package:evasion/features/posts/presentation/create_post/post_options.dart';
 import 'package:evasion/features/posts/presentation/create_post/post_photo_and_caption.dart';
 import 'package:evasion/features/posts/presentation/create_post/publish_error.dart';
@@ -20,8 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Writes and publishes a post of [userId]: photo, caption, precision and
-/// lifetime. The place is the phone's position for now.
+/// Writes and publishes a post of [userId]: photo, caption, place and its
+/// precision, audience and lifetime.
 class CreatePostScreen extends ConsumerStatefulWidget {
   const CreatePostScreen({required this.userId, super.key});
 
@@ -37,6 +38,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   Uint8List? _photo;
   PostPrecision _precision = PostPrecision.fuzzy;
   Duration _lifetime = BusinessRules.postDefaultLifetime;
+  PostAudience _audience = PostAudience.everyone;
+
+  /// The friends who can see a post for some of them.
+  List<String> _audienceIds = const [];
 
   /// A place picked on the map; null puts the post at the phone's position.
   GeoPoint? _place;
@@ -58,6 +63,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       place: _place,
       precision: _precision,
       lifetime: _lifetime,
+      audience: _audience,
+      audienceIds: _audienceIds,
     );
   }
 
@@ -100,6 +107,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       _place = null;
       _precision = PostPrecision.fuzzy;
       _lifetime = BusinessRules.postDefaultLifetime;
+      _audience = PostAudience.everyone;
+      _audienceIds = const [];
     });
     // Back to the map, which shows the new post.
     if (context.canPop()) {
@@ -161,7 +170,16 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                         : () => setState(() => _place = null),
                   ),
                   const SizedBox(height: 24),
-                  const PostAudienceSection(),
+                  PostAudienceSection(
+                    audience: _audience,
+                    friendIds: _audienceIds,
+                    onChanged: isPublishing
+                        ? null
+                        : (audience, ids) => setState(() {
+                            _audience = audience;
+                            _audienceIds = ids;
+                          }),
+                  ),
                   const SizedBox(height: 24),
                   PostLifetimeSection(
                     lifetime: _lifetime,
