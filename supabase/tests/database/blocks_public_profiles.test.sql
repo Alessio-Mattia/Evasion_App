@@ -119,15 +119,13 @@ select is(
 -- Blocks ----------------------------------------------------------------------
 
 select throws_ok(
-  $$insert into public.blocks (blocked_id)
-    values ('00000000-0000-0000-0000-000000000001')$$,
+  $$select public.block_user('00000000-0000-0000-0000-000000000001')$$,
   '23514',
   null,
   'a user cannot block themselves'
 );
 select lives_ok(
-  $$insert into public.blocks (blocked_id)
-    values ('00000000-0000-0000-0000-000000000002')$$,
+  $$select public.block_user('00000000-0000-0000-0000-000000000002')$$,
   'a user can block someone'
 );
 select is(
@@ -179,12 +177,11 @@ select throws_ok(
             '00000000-0000-0000-0000-000000000004')$$,
   '42501',
   null,
-  'a user cannot block on behalf of someone else'
+  'a user cannot write blocks directly, even on behalf of someone else'
 );
 select lives_ok(
-  $$delete from public.blocks
-    where blocker_id = '00000000-0000-0000-0000-000000000001'$$,
-  'removing a block made by someone else runs without effect'
+  $$select public.unblock_user('00000000-0000-0000-0000-000000000001')$$,
+  'unblocking does nothing to a block made by someone else'
 );
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
@@ -195,8 +192,7 @@ select is(
   'the block made by the user is still there'
 );
 
-delete from public.blocks
-where blocked_id = '00000000-0000-0000-0000-000000000002';
+select public.unblock_user('00000000-0000-0000-0000-000000000002');
 
 select is(
   (select count(*)::int
