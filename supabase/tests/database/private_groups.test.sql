@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(66);
+select plan(73);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice is friends with Bob, Carol, Dave, Frank and 50 others; Erin is
@@ -309,6 +309,8 @@ select is(
 select is(pg_temp.invite('alice', 'study', '{carol}'), 'done',
   'and can invite them again');
 select is(pg_temp.status('carol', 'study'), 'pending', 'they are invited');
+select is(pg_temp.told('carol', 'group_invited', 'study'), 1,
+  'but not told again while the first invitation is unread');
 
 -- Inviting ----------------------------------------------------------------------
 
@@ -365,6 +367,18 @@ select is(
     from public.my_conversations() where kind = 'group'$q$),
   'private Révisions',
   'the chat shows among the conversations, as a group'
+);
+
+select pg_temp.send('bob', 'study', 'On révise ?');
+-- Everything in a test happens at the same now(): said a second later.
+update public.messages set created_at = created_at + interval '1 second'
+where body = 'On révise ?';
+select is(
+  pg_temp.value_as('dave', $q$select format('%s %s',
+      last_message_sender_name, last_message_body)
+    from public.my_conversations() where kind = 'group'$q$),
+  'Bob On révise ?',
+  'the list names who wrote last, even someone the user blocked'
 );
 
 -- Limits -------------------------------------------------------------------------
@@ -449,6 +463,14 @@ select is(
 );
 select is(pg_temp.invite('alice', 'study', '{dave}'), 'done',
   'someone removed can be invited again');
+select is(pg_temp.told('dave', 'group_invited', 'study'), 1,
+  'and is not told again while the first invitation is unread');
+
+update public.notifications set read_at = now()
+where user_id = pg_temp.user_id('carol') and kind = 'group_invited';
+select pg_temp.invite('alice', 'study', '{carol}');
+select is(pg_temp.told('carol', 'group_invited', 'study'), 2,
+  'once read, a new invitation is told');
 
 -- Not an event -------------------------------------------------------------------
 
@@ -488,6 +510,14 @@ select is(pg_temp.status('bob', 'study'), 'accepted',
 select is(pg_temp.try('bob', format('select public.leave_group(%L)',
     pg_temp.kept('study'))), 'done', 'a member leaves');
 select is(pg_temp.status('bob', 'study'), 'none', 'and is out');
+select is(
+  pg_temp.value_as('alice', $q$select format('%s %s',
+      last_message_sender_id = pg_temp.user_id('bob'),
+      coalesce(last_message_sender_name, 'no name'))
+    from public.my_conversations() where kind = 'group'$q$),
+  't no name',
+  'their last message keeps its sender, no longer named'
+);
 
 select pg_temp.try('alice', format('select public.leave_group(%L)',
   pg_temp.kept('study')));
@@ -498,6 +528,16 @@ select is(
 );
 select is(pg_temp.told('frank', 'group_handed_over', 'study'), 1,
   'who is told');
+
+insert into public.friendships (user_a, user_b)
+select least(pg_temp.user_id('frank'), pg_temp.user_id('carol')),
+  greatest(pg_temp.user_id('frank'), pg_temp.user_id('carol'));
+select pg_temp.try('frank', format('select public.remove_group_member(%L, %L)',
+  pg_temp.kept('study'), pg_temp.user_id('carol')));
+select is(pg_temp.invite('frank', 'study', '{carol}'), 'done',
+  'the new admin invites again');
+select is(pg_temp.told('carol', 'group_invited', 'study'), 2,
+  'someone with an unread invitation, who is not told again');
 
 select pg_temp.try('frank', format('select public.leave_group(%L)',
   pg_temp.kept('study')));

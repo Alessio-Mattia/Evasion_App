@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(31);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice is friends with Bob and Carol; Bob and Carol are not friends.
@@ -249,6 +249,14 @@ select is(
    from public.my_conversations()),
   'Salut ! / false',
   'the list shows the last message and who sent it'
+);
+select is(
+  (select format('%s %s',
+     last_message_sender_id = pg_temp.user_id('bob'),
+     coalesce(last_message_sender_name, 'no name'))
+   from public.my_conversations()),
+  't no name',
+  'its sender, named only in a group: here the conversation names them'
 );
 reset role;
 

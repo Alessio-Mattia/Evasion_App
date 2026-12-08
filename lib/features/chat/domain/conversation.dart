@@ -64,6 +64,14 @@ abstract class LastMessage with _$LastMessage {
 
     /// The text, or null once deleted.
     String? body,
+
+    /// Who wrote it; null from a server that does not tell.
+    String? senderId,
+
+    /// Their name, for the preview of a group or an event ("Léa : …").
+    /// Null in a private conversation, which already names the friend, and
+    /// once the sender is no longer a member: a former participant.
+    String? senderName,
   }) = _LastMessage;
 
   const LastMessage._();
@@ -93,6 +101,8 @@ ConversationSummary? conversationFromRow(Map<String, dynamic> row) {
         : LastMessage(
             isMine: isMine,
             body: row['last_message_body'] as String?,
+            senderId: row['last_message_sender_id'] as String?,
+            senderName: row['last_message_sender_name'] as String?,
           ),
   );
 }
