@@ -30,14 +30,21 @@ class _ComposerState extends State<Composer> {
   }
 
   Future<void> _send() async {
+    final sent = _text.text;
     setState(() => _sending = true);
-    final failure = await widget.onSend(_text.text);
+    final failure = await widget.onSend(sent);
     if (!mounted) return;
     setState(() => _sending = false);
-    if (failure == null) {
-      _text.clear();
-    } else {
+    if (failure != null) {
       showFailureSnackBar(context, failure);
+      return;
+    }
+    // Only the text sent goes: what the user typed meanwhile stays.
+    final now = _text.text;
+    if (now == sent) {
+      _text.clear();
+    } else if (now.startsWith(sent)) {
+      _text.text = now.substring(sent.length).trimLeft();
     }
   }
 
@@ -88,6 +95,31 @@ class _ComposerState extends State<Composer> {
                   : const Icon(Icons.send_rounded),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// In place of the composer, once the user can no longer write.
+class ClosedComposer extends StatelessWidget {
+  const ClosedComposer(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     );

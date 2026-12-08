@@ -228,4 +228,75 @@ void main() {
 
     await closeApp(tester);
   });
+
+  EventMember groupMember(String id, String name) => EventMember(
+    userId: id,
+    displayName: name,
+    role: GroupRole.member,
+    status: MembershipStatus.accepted,
+    joinedAt: DateTime(2026),
+  );
+
+  testWidgets('someone who joins while the chat is open is named', (
+    tester,
+  ) async {
+    messages.groupChats['chat-1'] = 'Coloc';
+    groups.members['group-chat-1'] = [
+      groupMember(messages.me, 'Moi'),
+      groupMember('lea', 'Léa'),
+    ];
+    messages.receiveInGroupChat('chat-1', 'lea', 'Courses ce soir ?');
+    await openConversation(tester, 'Coloc');
+
+    // Sam joins the group, then writes.
+    groups.members['group-chat-1']!.add(groupMember('sam', 'Sam'));
+    messages.receiveInGroupChat('chat-1', 'sam', 'Je viens aussi');
+    await tester.pumpAndSettle();
+
+    expect(bubbleOf(tester, 'Je viens aussi').author, 'Sam');
+    expect(find.text('Ancien participant'), findsNothing);
+
+    await closeApp(tester);
+  });
+
+  testWidgets('if the members cannot load, nobody is called a former one', (
+    tester,
+  ) async {
+    messages.groupChats['chat-1'] = 'Coloc';
+    groups.failure = const NetworkFailure();
+    messages.receiveInGroupChat('chat-1', 'lea', 'Courses ce soir ?');
+
+    await openConversation(tester, 'Coloc');
+
+    expect(bubbleOf(tester, 'Courses ce soir ?').author, isNull);
+    expect(find.text('Ancien participant'), findsNothing);
+
+    groups.failure = null;
+    await closeApp(tester);
+  });
+
+  testWidgets('what the user types while sending stays in the field', (
+    tester,
+  ) async {
+    await messages.openConversation('noe');
+    await openConversation(tester, 'Noé');
+    messages.sendDelay = const Duration(seconds: 1);
+
+    await tester.enterText(find.byType(TextField), 'Un');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Envoyer'));
+    await tester.pump();
+    // Typed on while the first message is on its way.
+    await tester.enterText(find.byType(TextField), 'Un deux');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(bubbleOf(tester, 'Un').isMine, isTrue);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'deux',
+    );
+
+    await closeApp(tester);
+  });
 }
