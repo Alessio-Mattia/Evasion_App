@@ -309,6 +309,11 @@ abstract final class BusinessRules {
   /// (private.purge_old_push_tokens).
   static const Duration pushDeviceForgottenAfter = Duration(days: 60);
 
+  /// A conversation pushes at most once in this time to a member who has
+  /// not read it since its last push. Also enforced in SQL
+  /// (push_for_message).
+  static const Duration pushMessageCooldown = Duration(minutes: 1);
+
   // Posts
 
   /// Side of the grid cells of fuzzy posts: a fuzzy post shows at the centre
