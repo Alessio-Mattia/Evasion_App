@@ -50,6 +50,9 @@ class FakeMessagesRepository implements MessagesRepository {
   /// Set to make sending take this long, as on a slow network.
   Duration? sendDelay;
 
+  /// Set to make reading the conversations take this long.
+  Duration? fetchDelay;
+
   final _events = StreamController<MessageEvent>.broadcast();
   var _ids = 0;
 
@@ -117,6 +120,7 @@ class FakeMessagesRepository implements MessagesRepository {
   @override
   Future<List<ConversationSummary>> fetchConversations() async {
     fetches++;
+    if (fetchDelay case final delay?) await Future<void>.delayed(delay);
     _throwIfFailing();
     final summaries = [
       for (final MapEntry(key: friendId, value: id) in conversations.entries)

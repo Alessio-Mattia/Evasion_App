@@ -20,7 +20,9 @@ part 'conversations_controller.g.dart';
 /// disposed, with its live connection, once the user signs out.
 @riverpod
 class ConversationsController extends _$ConversationsController {
-  bool _loading = false;
+  /// The load under way, if any: whoever asks for another one meanwhile
+  /// waits for it, and for the one after it.
+  Future<void>? _reloading;
   bool _loadAgain = false;
   Timer? _reloadTimer;
 
@@ -65,13 +67,17 @@ class ConversationsController extends _$ConversationsController {
   }
 
   /// Messages often come in bursts: one load at a time, and one more after
-  /// it if anything came meanwhile.
-  Future<void> _reload() async {
-    if (_loading) {
+  /// it if anything came meanwhile. Completes once the list includes
+  /// everything up to the call.
+  Future<void> _reload() {
+    if (_reloading case final reloading?) {
       _loadAgain = true;
-      return;
+      return reloading;
     }
-    _loading = true;
+    return _reloading = _load().whenComplete(() => _reloading = null);
+  }
+
+  Future<void> _load() async {
     try {
       do {
         _loadAgain = false;
@@ -83,8 +89,6 @@ class ConversationsController extends _$ConversationsController {
       } while (_loadAgain);
     } on AppFailure {
       // The next message or reconnection tries again.
-    } finally {
-      _loading = false;
     }
   }
 }

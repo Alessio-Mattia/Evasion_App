@@ -10,6 +10,15 @@ void main() {
     expect(foldForSearch('Chloé-Anaïs'), 'chloe-anais');
   });
 
+  test('an accent typed apart from its letter is ignored too', () {
+    // "É" as "E" followed by a combining acute accent.
+    const elodie = 'E\u0301lodie';
+
+    expect(foldForSearch(elodie), 'elodie');
+    expect(matchesSearch(elodie, 'elo'), isTrue);
+    expect(matchesSearch('Élodie', elodie), isTrue);
+  });
+
   test('a part of the name is enough', () {
     expect(matchesSearch('Noé', 'noe'), isTrue);
     expect(matchesSearch('Léa', 'LE'), isTrue);

@@ -44,6 +44,10 @@ const Map<String, String> _bases = {
   'ł': 'l',
 };
 
+/// Accents typed apart from their letter, as some keyboards and pastes do:
+/// "é" as "e" followed by an accent.
+final RegExp _separateAccents = RegExp('[\u0300-\u036f]');
+
 /// [text] as it is searched and sorted: lower case, without accents, and
 /// without blanks around it. "  Élodie " becomes "elodie".
 String foldForSearch(String text) {
@@ -51,7 +55,7 @@ String foldForSearch(String text) {
   for (final char in text.trim().toLowerCase().split('')) {
     buffer.write(_bases[char] ?? char);
   }
-  return buffer.toString();
+  return buffer.toString().replaceAll(_separateAccents, '');
 }
 
 /// Whether [name] contains [query], whatever their case and accents. An

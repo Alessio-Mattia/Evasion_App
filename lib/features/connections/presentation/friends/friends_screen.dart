@@ -1,10 +1,9 @@
 import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/utils/text_search.dart';
 import 'package:evasion/core/widgets/failure_snack_bar.dart';
-import 'package:evasion/features/connections/data/supabase_connections_repository.dart';
 import 'package:evasion/features/connections/domain/friend.dart';
 import 'package:evasion/features/connections/presentation/friends/friend_tile.dart';
-import 'package:evasion/features/connections/presentation/friends/friends_provider.dart';
+import 'package:evasion/features/connections/presentation/friends/friends_controller.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,12 +65,13 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
       ),
     );
     if (!(confirmed ?? false) || !mounted) return;
-    try {
-      await ref.read(connectionsRepositoryProvider).removeFriend(friend.userId);
-      ref.invalidate(friendsProvider);
+    final failure = await ref
+        .read(friendsControllerProvider.notifier)
+        .remove(friend.userId);
+    if (failure == null) {
       widget.onRemoved?.call();
-    } on AppFailure catch (failure) {
-      if (mounted) showFailureSnackBar(context, failure);
+    } else if (mounted) {
+      showFailureSnackBar(context, failure);
     }
   }
 
@@ -89,12 +89,12 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
           ),
         ),
       ),
-      body: switch (ref.watch(friendsProvider)) {
+      body: switch (ref.watch(friendsControllerProvider)) {
         AsyncValue(:final value?) => _list(value),
         AsyncValue(:final error?) => _Message(
           text: failureMessage(context, error),
           action: FilledButton(
-            onPressed: () => ref.invalidate(friendsProvider),
+            onPressed: () => ref.invalidate(friendsControllerProvider),
             child: Text(l10n.retry),
           ),
         ),
