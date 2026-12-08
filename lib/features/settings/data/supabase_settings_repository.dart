@@ -26,7 +26,7 @@ class SupabaseSettingsRepository implements SettingsRepository {
         .from('user_settings')
         .select(
           'location_mode, detection_radius_m, pref_genders, pref_age_min, '
-          'pref_age_max',
+          'pref_age_max, notification_prefs',
         )
         .eq('user_id', _userId)
         .single();
@@ -47,6 +47,7 @@ class SupabaseSettingsRepository implements SettingsRepository {
           ],
           'pref_age_min': settings.prefAgeMin,
           'pref_age_max': settings.prefAgeMax,
+          'notification_prefs': settings.notificationPrefs.toJson(),
         })
         .eq('user_id', _userId)
         .select('user_id')

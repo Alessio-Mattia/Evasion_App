@@ -297,6 +297,18 @@ abstract final class BusinessRules {
   /// once, timed once. App side only.
   static const Duration messageRunGap = Duration(minutes: 5);
 
+  // Push notifications
+
+  /// Devices that receive the push notifications of one account; beyond
+  /// it, the least recently registered ones are forgotten. Also enforced in
+  /// SQL (register_push_token).
+  static const int pushDevicesMax = 10;
+
+  /// A device not registered again for this long is forgotten: the app
+  /// registers it at each launch. Also enforced in SQL
+  /// (private.purge_old_push_tokens).
+  static const Duration pushDeviceForgottenAfter = Duration(days: 60);
+
   // Posts
 
   /// Side of the grid cells of fuzzy posts: a fuzzy post shows at the centre
