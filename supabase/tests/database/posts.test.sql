@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(67);
+select plan(69);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice, Bob, Dave and Eve have complete profiles; Carol's is incomplete.
@@ -228,8 +228,13 @@ select throws_ok(
 select throws_ok(
   pg_temp.post('a4.jpg', $$, audience => 'selected',
     audience_ids => array['00000000-0000-0000-0000-000000000002']::uuid[]$$),
-  '23514', 'a selected audience can only list friends',
-  'a selected audience can only list friends'
+  '42501', 'a selected audience can only list friends',
+  'a selected audience can only list friends, told apart from a bad request'
+);
+select throws_ok(
+  pg_temp.post('a4.jpg', $$, audience => 'selected',
+    audience_ids => array[null]::uuid[]$$),
+  '23514', null, 'a list of friends never holds a null'
 );
 select throws_ok(
   pg_temp.post('a4.jpg', $$, audience => 'friends',
@@ -498,6 +503,14 @@ select throws_ok(
     pg_temp.id('selected')
   ),
   '23514', null, 'switching to a selected audience needs a list'
+);
+select throws_ok(
+  format(
+    $$select public.update_post(%L, audience => 'selected',
+      audience_ids => array['00000000-0000-0000-0000-000000000004']::uuid[])$$,
+    pg_temp.id('selected')
+  ),
+  '42501', null, 'nor lists someone who is not a friend'
 );
 
 select lives_ok(

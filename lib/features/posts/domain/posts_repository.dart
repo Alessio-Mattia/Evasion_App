@@ -12,10 +12,13 @@ abstract interface class PostsRepository {
   /// [devicePosition] is the phone's position: the server only uses it to
   /// check that a chosen place is close enough, and does not keep it.
   ///
-  /// Fails with `InvalidInputFailure` if the draft is not valid (see
-  /// [PostDraft.problems]) or the place is too far, and with
-  /// `LimitReachedFailure` if the user already has the maximum of active
-  /// posts.
+  /// Fails with:
+  /// - `InvalidInputFailure` if the draft is not valid (see
+  ///   [PostDraft.problems]) or the place is too far;
+  /// - `PermissionDeniedFailure` if a selected audience lists someone who
+  ///   is no longer a friend: reload the friends and choose again;
+  /// - `LimitReachedFailure` if the user already has the maximum of active
+  ///   posts.
   Future<String> createPost(
     String userId,
     PostDraft draft, {
@@ -28,7 +31,8 @@ abstract interface class PostsRepository {
   /// post and post again.
   ///
   /// Fails with `NotFoundFailure` if the post is not the user's, or has
-  /// expired or been deleted.
+  /// expired or been deleted, and with `PermissionDeniedFailure` if a
+  /// selected audience lists someone who is no longer a friend.
   Future<void> updatePost(
     String postId, {
     PostAudience? audience,
