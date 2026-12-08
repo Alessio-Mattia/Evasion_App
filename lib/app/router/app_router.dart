@@ -2,6 +2,7 @@ import 'package:evasion/app/router/access_redirect.dart';
 import 'package:evasion/app/router/access_status.dart';
 import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/app/router/app_shell.dart';
+import 'package:evasion/app/router/chat_members.dart';
 import 'package:evasion/app/startup/startup_screen.dart';
 import 'package:evasion/core/models/geo_point.dart';
 import 'package:evasion/features/auth/presentation/current_user.dart';
@@ -10,6 +11,7 @@ import 'package:evasion/features/auth/presentation/delete_account/delete_account
 import 'package:evasion/features/auth/presentation/sign_in_code_screen.dart';
 import 'package:evasion/features/auth/presentation/sign_in_email_screen.dart';
 import 'package:evasion/features/auth/presentation/sign_out_button.dart';
+import 'package:evasion/features/chat/presentation/conversation/conversation_screen.dart';
 import 'package:evasion/features/chat/presentation/messaging_screen.dart';
 import 'package:evasion/features/connections/presentation/connect/connect_screen.dart';
 import 'package:evasion/features/encounters/presentation/crossing_note.dart';
@@ -150,6 +152,36 @@ GoRouter appRouter(Ref ref) {
                   null => const SizedBox.shrink(),
                 },
                 routes: [
+                  GoRoute(
+                    path: 'conversation/:${AppRoutes.conversationIdParameter}',
+                    builder: (context, state) {
+                      final conversationId = state
+                          .pathParameters[AppRoutes.conversationIdParameter]!;
+                      return switch (ref.read(currentUserProvider)) {
+                        final user? => ConversationScreen(
+                          userId: user.id,
+                          conversationId: conversationId,
+                          loadMembers: (party) => chatMembersOf(ref, party),
+                          onOpenProfile: (friendId) => context.push(
+                            AppRoutes.conversationProfile(
+                              conversationId,
+                              friendId,
+                            ),
+                          ),
+                        ),
+                        null => const SizedBox.shrink(),
+                      };
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'profile/:${AppRoutes.userIdParameter}',
+                        builder: (context, state) => OtherProfileScreen(
+                          userId:
+                              state.pathParameters[AppRoutes.userIdParameter]!,
+                        ),
+                      ),
+                    ],
+                  ),
                   GoRoute(
                     path: 'friend/:${AppRoutes.userIdParameter}',
                     // Reached from the connect screen, which is gone: the

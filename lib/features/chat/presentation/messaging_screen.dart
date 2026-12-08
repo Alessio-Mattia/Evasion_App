@@ -124,9 +124,13 @@ class _ConversationList extends ConsumerWidget {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: conversations.length,
-      // Opening a conversation comes with its screen.
-      itemBuilder: (context, index) =>
-          ConversationTile(conversation: conversations[index]),
+      itemBuilder: (context, index) {
+        final conversation = conversations[index];
+        return ConversationTile(
+          conversation: conversation,
+          onTap: () => context.push(AppRoutes.conversation(conversation.id)),
+        );
+      },
     );
   }
 }

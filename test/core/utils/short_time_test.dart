@@ -33,4 +33,28 @@ void main() {
   test('another year, the date with the year', () {
     expect(at(DateTime(2025, 12, 24, 12)), '24 déc. 2025');
   });
+
+  group('day of a conversation', () {
+    String day(DateTime time) => dayLabel(
+      time,
+      now,
+      locale: 'fr',
+      today: "Aujourd'hui",
+      yesterday: 'Hier',
+    );
+
+    test('today and yesterday by name', () {
+      expect(day(DateTime(2026, 12, 3, 0, 5)), "Aujourd'hui");
+      expect(day(DateTime(2026, 12, 2, 23, 59)), 'Hier');
+    });
+
+    test('earlier, the day and the date', () {
+      expect(day(DateTime(2026, 12, 1, 12)), 'Mardi 1 déc.');
+      expect(day(DateTime(2026, 11, 2, 12)), 'Lundi 2 nov.');
+    });
+
+    test('another year, with the year', () {
+      expect(day(DateTime(2025, 12, 24, 12)), 'Mercredi 24 déc. 2025');
+    });
+  });
 }

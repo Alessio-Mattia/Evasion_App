@@ -31,3 +31,26 @@ String shortTime(
 /// "lundi" becomes "Lundi": the day starts the text.
 String _capitalized(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+/// The day a part of a conversation starts: [today], [yesterday], then the
+/// day and the date ("Lundi 1 déc."), with the year when it is not the
+/// current one.
+String dayLabel(
+  DateTime day,
+  DateTime now, {
+  required String locale,
+  required String today,
+  required String yesterday,
+}) {
+  final local = day.toLocal();
+  final localNow = now.toLocal();
+  final daysAgo = DateTime.utc(
+    localNow.year,
+    localNow.month,
+    localNow.day,
+  ).difference(DateTime.utc(local.year, local.month, local.day)).inDays;
+  if (daysAgo <= 0) return today;
+  if (daysAgo == 1) return yesterday;
+  final pattern = local.year == localNow.year ? 'EEEE d MMM' : 'EEEE d MMM y';
+  return _capitalized(DateFormat(pattern, locale).format(local));
+}

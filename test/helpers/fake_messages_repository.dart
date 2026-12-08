@@ -44,6 +44,9 @@ class FakeMessagesRepository implements MessagesRepository {
   /// Set to make the next calls fail.
   AppFailure? failure;
 
+  /// Set to make sending take this long, as on a slow network.
+  Duration? sendDelay;
+
   final _events = StreamController<MessageEvent>.broadcast();
   var _ids = 0;
 
@@ -81,6 +84,7 @@ class FakeMessagesRepository implements MessagesRepository {
 
   @override
   Future<String> sendMessage(String conversationId, String body) async {
+    if (sendDelay case final delay?) await Future<void>.delayed(delay);
     _throwIfFailing();
     if (!isValidMessageBody(body)) throw const InvalidInputFailure();
     if (!_canWrite(conversationId)) throw const PermissionDeniedFailure();

@@ -11,6 +11,15 @@ abstract final class AppRoutes {
     queryParameters: {crossingParameter: crossingId},
   ).toString();
   static const String messages = '/messages';
+  static const String conversationIdParameter = 'conversationId';
+
+  /// The conversation [conversationId], in the messages tab.
+  static String conversation(String conversationId) =>
+      '$messages/conversation/$conversationId';
+
+  /// The profile of [userId], opened from their conversation.
+  static String conversationProfile(String conversationId, String userId) =>
+      '${conversation(conversationId)}/profile/$userId';
 
   /// Connecting with someone met in person by QR code, over the tabs.
   static const String connect = '/connect';

@@ -289,6 +289,14 @@ abstract final class BusinessRules {
   /// it reloads, so that a burst of messages reloads it once. App side only.
   static const Duration conversationsReloadDelay = Duration(milliseconds: 300);
 
+  /// How long an open conversation waits after the last message received
+  /// before it marks itself as read. App side only.
+  static const Duration markAsReadDelay = Duration(milliseconds: 500);
+
+  /// Messages of one sender within this of each other make a run: signed
+  /// once, timed once. App side only.
+  static const Duration messageRunGap = Duration(minutes: 5);
+
   // Posts
 
   /// Side of the grid cells of fuzzy posts: a fuzzy post shows at the centre
