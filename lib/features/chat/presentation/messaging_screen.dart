@@ -30,6 +30,11 @@ class MessagingScreen extends ConsumerWidget {
           title: Text(l10n.tabMessages),
           actions: [
             IconButton(
+              icon: const Icon(Icons.search),
+              tooltip: l10n.friendsWrite,
+              onPressed: () => context.push(AppRoutes.friends),
+            ),
+            IconButton(
               icon: const Icon(Icons.qr_code_2),
               tooltip: l10n.connectOpen,
               onPressed: () => context.push(AppRoutes.connect),
@@ -101,7 +106,9 @@ class _ConversationList extends ConsumerWidget {
         child: _list(
           value
               .where(
-                (conversation) => (conversation.party is EventParty) == events,
+                (conversation) =>
+                    conversation.isListed &&
+                    (conversation.party is EventParty) == events,
               )
               .toList(),
         ),

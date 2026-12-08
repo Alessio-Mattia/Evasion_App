@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_auth_repository.dart';
+import '../../../helpers/fake_connections_repository.dart';
 import '../../../helpers/fake_groups_repository.dart';
 import '../../../helpers/fake_messages_repository.dart';
 import '../../../helpers/fake_profile_repositories.dart';
@@ -47,6 +48,30 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text(title).first);
+    await tester.pumpAndSettle();
+  }
+
+  /// Starts the first conversation with Noé, from the friends list: an
+  /// empty conversation is not in the list of conversations.
+  Future<void> startConversation(WidgetTester tester) async {
+    await pumpEvasionApp(
+      tester,
+      messages: messages,
+      groups: groups,
+      profiles: profiles,
+      connections: FakeConnectionsRepository()
+        ..friends.add(testFriend(id: 'noe', name: 'Noé')),
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Messages'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Écrire à un ami'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Noé, 23'));
     await tester.pumpAndSettle();
   }
 
@@ -102,8 +127,7 @@ void main() {
   });
 
   testWidgets('a message sent shows, and the field empties', (tester) async {
-    await messages.openConversation('noe');
-    await openConversation(tester, 'Noé');
+    await startConversation(tester);
     expect(find.text('Écris le premier message.'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'À ce soir !');
@@ -123,8 +147,7 @@ void main() {
   testWidgets('a message that fails to send stays in the field', (
     tester,
   ) async {
-    await messages.openConversation('noe');
-    await openConversation(tester, 'Noé');
+    await startConversation(tester);
     messages.failure = const NetworkFailure();
 
     await tester.enterText(find.byType(TextField), 'Tu es là ?');
@@ -278,8 +301,7 @@ void main() {
   testWidgets('what the user types while sending stays in the field', (
     tester,
   ) async {
-    await messages.openConversation('noe');
-    await openConversation(tester, 'Noé');
+    await startConversation(tester);
     messages.sendDelay = const Duration(seconds: 1);
 
     await tester.enterText(find.byType(TextField), 'Un');

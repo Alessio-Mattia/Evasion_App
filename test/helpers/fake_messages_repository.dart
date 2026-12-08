@@ -22,6 +22,9 @@ class FakeMessagesRepository implements MessagesRepository {
   /// The user's friends, by id: their name.
   final Map<String, String> friends = {};
 
+  /// The names of the other members of the group and event chats, by id.
+  final Map<String, String> names = {};
+
   /// Conversation ids, by friend id.
   final Map<String, String> conversations = {};
 
@@ -46,6 +49,9 @@ class FakeMessagesRepository implements MessagesRepository {
 
   /// Set to make sending take this long, as on a slow network.
   Duration? sendDelay;
+
+  /// Set to make reading the conversations take this long.
+  Duration? fetchDelay;
 
   final _events = StreamController<MessageEvent>.broadcast();
   var _ids = 0;
@@ -114,6 +120,7 @@ class FakeMessagesRepository implements MessagesRepository {
   @override
   Future<List<ConversationSummary>> fetchConversations() async {
     fetches++;
+    if (fetchDelay case final delay?) await Future<void>.delayed(delay);
     _throwIfFailing();
     final summaries = [
       for (final MapEntry(key: friendId, value: id) in conversations.entries)
@@ -219,7 +226,12 @@ class FakeMessagesRepository implements MessagesRepository {
           .length,
       lastMessage: last == null
           ? null
-          : LastMessage(isMine: last.senderId == me, body: last.body),
+          : LastMessage(
+              isMine: last.senderId == me,
+              body: last.body,
+              senderId: last.senderId,
+              senderName: names[last.senderId] ?? friends[last.senderId],
+            ),
     );
   }
 

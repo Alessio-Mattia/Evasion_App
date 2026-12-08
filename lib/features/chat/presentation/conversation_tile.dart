@@ -85,10 +85,19 @@ class ConversationTile extends StatelessWidget {
     if (!conversation.canWrite) return l10n.conversationCannotWrite;
     if (last == null) return l10n.conversationNoMessage;
     final body = last.body;
-    if (body == null) return l10n.conversationDeletedMessage;
     // On one line, like the rest of the preview.
-    final oneLine = body.replaceAll(RegExp(r'\s+'), ' ');
-    return last.isMine ? l10n.conversationYou(oneLine) : oneLine;
+    final text = body == null
+        ? l10n.conversationDeletedMessage
+        : body.replaceAll(RegExp(r'\s+'), ' ');
+    if (last.isMine) return body == null ? text : l10n.conversationYou(text);
+    return switch (conversation.party) {
+      // The friend is already named above.
+      FriendParty() => text,
+      GroupParty() || EventParty() => l10n.conversationFrom(
+        last.senderName ?? l10n.conversationFormerMember,
+        text,
+      ),
+    };
   }
 }
 

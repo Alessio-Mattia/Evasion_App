@@ -20,7 +20,9 @@ part 'conversations_controller.g.dart';
 /// disposed, with its live connection, once the user signs out.
 @riverpod
 class ConversationsController extends _$ConversationsController {
-  bool _loading = false;
+  /// The load under way, if any: whoever asks for another one meanwhile
+  /// waits for it, and for the one after it.
+  Future<void>? _reloading;
   bool _loadAgain = false;
   Timer? _reloadTimer;
 
@@ -51,14 +53,31 @@ class ConversationsController extends _$ConversationsController {
   /// failure keeps the ones shown.
   Future<void> refresh() => _reload();
 
+  /// The id of the conversation with [friendId], created the first time,
+  /// once it is in the list: its screen takes its details from there.
+  /// Throws an `AppFailure`, such as `PermissionDeniedFailure` for someone
+  /// who is no longer a friend.
+  Future<String> open(String friendId) async {
+    final id = await ref
+        .read(messagesRepositoryProvider)
+        .openConversation(friendId);
+    final known = state.value?.any((conversation) => conversation.id == id);
+    if (!(known ?? false)) await _reload();
+    return id;
+  }
+
   /// Messages often come in bursts: one load at a time, and one more after
-  /// it if anything came meanwhile.
-  Future<void> _reload() async {
-    if (_loading) {
+  /// it if anything came meanwhile. Completes once the list includes
+  /// everything up to the call.
+  Future<void> _reload() {
+    if (_reloading case final reloading?) {
       _loadAgain = true;
-      return;
+      return reloading;
     }
-    _loading = true;
+    return _reloading = _load().whenComplete(() => _reloading = null);
+  }
+
+  Future<void> _load() async {
     try {
       do {
         _loadAgain = false;
@@ -70,8 +89,6 @@ class ConversationsController extends _$ConversationsController {
       } while (_loadAgain);
     } on AppFailure {
       // The next message or reconnection tries again.
-    } finally {
-      _loading = false;
     }
   }
 }
