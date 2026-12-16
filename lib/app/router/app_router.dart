@@ -233,6 +233,11 @@ GoRouter appRouter(Ref ref) {
                               friendId,
                             ),
                           ),
+                          onReport: (messageId) => showReportSheet(
+                            context,
+                            target: ReportTarget.message,
+                            targetId: messageId,
+                          ),
                         ),
                         null => const SizedBox.shrink(),
                       };

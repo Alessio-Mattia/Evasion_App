@@ -11,6 +11,7 @@ class MessageBubble extends StatelessWidget {
     required this.isMine,
     required this.showTime,
     this.author,
+    this.selected = false,
     this.onLongPress,
     super.key,
   });
@@ -20,7 +21,10 @@ class MessageBubble extends StatelessWidget {
   final bool showTime;
   final String? author;
 
-  /// For the user's own messages, still there: deleting it.
+  /// Whether the actions on this message show, in the top bar.
+  final bool selected;
+
+  /// Selects the message, unless it was deleted.
   final VoidCallback? onLongPress;
 
   @override
@@ -33,6 +37,12 @@ class MessageBubble extends StatelessWidget {
     const radius = Radius.circular(20);
     // The corner on the sender's side is tighter, like a speech tail.
     const tail = Radius.circular(6);
+    final shape = BorderRadius.only(
+      topLeft: radius,
+      topRight: radius,
+      bottomLeft: isMine ? radius : tail,
+      bottomRight: isMine ? tail : radius,
+    );
 
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
@@ -66,13 +76,15 @@ class MessageBubble extends StatelessWidget {
                   color: isMine
                       ? colors.secondaryContainer
                       : colors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.only(
-                    topLeft: radius,
-                    topRight: radius,
-                    bottomLeft: isMine ? radius : tail,
-                    bottomRight: isMine ? tail : radius,
-                  ),
+                  borderRadius: shape,
                 ),
+                // Drawn over the bubble, so that its text does not move.
+                foregroundDecoration: selected
+                    ? BoxDecoration(
+                        borderRadius: shape,
+                        border: Border.all(color: colors.primary, width: 2),
+                      )
+                    : null,
                 child: Text(
                   body ?? l10n.conversationDeletedMessage,
                   style: theme.textTheme.bodyLarge?.copyWith(
