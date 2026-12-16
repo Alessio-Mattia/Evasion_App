@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Secrets of the Edge Functions served locally, such as FIREBASE_SERVICE_ACCOUNT
+functions/.env
