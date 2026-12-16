@@ -107,6 +107,16 @@ void main() {
     expect(bodies(), ['Tu es là ?']);
   });
 
+  chatTest('a reported message leaves the conversation', (tester) async {
+    final rude = messages.receive('noe', 'Message méchant');
+    messages.receive('noe', 'Salut !');
+    await open();
+
+    await container.read(provider().notifier).hide(rude.id);
+
+    expect(bodies(), ['Salut !']);
+  });
+
   chatTest('a message sent shows at once', (tester) async {
     await open();
 
