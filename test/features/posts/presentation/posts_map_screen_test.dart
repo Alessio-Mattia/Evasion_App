@@ -2,14 +2,18 @@ import 'package:evasion/core/config/business_rules.dart';
 import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/core/map/map_view.dart';
 import 'package:evasion/core/models/geo_point.dart';
+import 'package:evasion/features/moderation/domain/report.dart';
 import 'package:evasion/features/posts/domain/post.dart';
 import 'package:evasion/features/posts/presentation/map/post_card.dart';
 import 'package:evasion/features/posts/presentation/map/posts_map_screen.dart';
 import 'package:evasion/l10n/generated/app_localizations_fr.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/fake_auth_repository.dart';
 import '../../../helpers/fake_location_service.dart';
 import '../../../helpers/fake_map_view.dart';
+import '../../../helpers/fake_moderation_repository.dart';
 import '../../../helpers/fake_posts_repository.dart';
 import '../../../helpers/pump_evasion_app.dart';
 import 'map_feed_controller_test.dart' show lausanne, post, switzerland;
@@ -18,15 +22,23 @@ void main() {
   late FakePostsRepository posts;
   late FakeLocationService location;
   late FakeMapView map;
+  late FakeModerationRepository moderation;
 
   setUp(() {
     posts = FakePostsRepository();
     location = FakeLocationService();
     map = FakeMapView();
+    moderation = FakeModerationRepository();
   });
 
   Future<void> openMap(WidgetTester tester) async {
-    await pumpEvasionApp(tester, posts: posts, location: location, map: map);
+    await pumpEvasionApp(
+      tester,
+      posts: posts,
+      location: location,
+      map: map,
+      moderation: moderation,
+    );
   }
 
   Future<void> showArea(WidgetTester tester, GeoBounds area) async {
@@ -129,5 +141,80 @@ void main() {
     map.tapEmpty();
     await tester.pumpAndSettle();
     expect(find.byType(PostCard), findsNothing);
+  });
+
+  Finder sendButton() => find.widgetWithText(FilledButton, 'Envoyer');
+
+  bool canSend(WidgetTester tester) =>
+      tester.widget<FilledButton>(sendButton()).onPressed != null;
+
+  Future<void> openReport(WidgetTester tester) async {
+    await openMap(tester);
+    await showArea(tester, lausanne);
+    map.tapMarker('p1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Signaler'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a post reported leaves the map', (tester) async {
+    posts.posts.addAll([post('p1'), post('p2')]);
+    await openReport(tester);
+
+    expect(find.text('Signaler ce post'), findsOneWidget);
+    // The reasons for a post: no fake profile.
+    expect(find.text('Faux profil ou usurpation'), findsNothing);
+    expect(canSend(tester), isFalse);
+
+    await tester.tap(find.text('Spam ou arnaque'));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Précisions (facultatif)'),
+      'Une pub pour un casino',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(sendButton());
+    await tester.pumpAndSettle();
+
+    expect(moderation.reports.single, (
+      target: ReportTarget.post,
+      targetId: 'p1',
+      reason: ReportReason.spam,
+      details: 'Une pub pour un casino',
+    ));
+    expect(find.text('Signaler ce post'), findsNothing);
+    expect(find.byType(PostCard), findsNothing);
+    expect(map.props!.markers.map((marker) => marker.id), ['p2']);
+    expect(find.textContaining('Merci, on va regarder.'), findsOneWidget);
+  });
+
+  testWidgets('a report refused says why and keeps the post', (tester) async {
+    posts.posts.add(post('p1'));
+    moderation.failure = const LimitReachedFailure();
+    await openReport(tester);
+
+    await tester.tap(find.text('Contenu inapproprié'));
+    await tester.pumpAndSettle();
+    await tester.tap(sendButton());
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('beaucoup de signalements'), findsOneWidget);
+    expect(find.text('Signaler ce post'), findsOneWidget);
+
+    // Closed without sending: the post stays.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(PostCard), findsOneWidget);
+    expect(moderation.reports, isEmpty);
+  });
+
+  testWidgets('the user cannot report their own post', (tester) async {
+    posts.posts.add(post('p1').copyWith(authorId: testUser.id));
+    await openMap(tester);
+    await showArea(tester, lausanne);
+    map.tapMarker('p1');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PostCard), findsOneWidget);
+    expect(find.byTooltip('Signaler'), findsNothing);
   });
 }

@@ -44,6 +44,37 @@ enum ReportReason {
   final String sqlName;
 }
 
+/// The reasons offered to report a [target], the most likely first; the
+/// server accepts any reason for any target.
+List<ReportReason> reportReasonsFor(ReportTarget target) => switch (target) {
+  ReportTarget.profile => const [
+    ReportReason.fakeProfile,
+    ReportReason.harassment,
+    ReportReason.inappropriate,
+    ReportReason.minor,
+    ReportReason.spam,
+    ReportReason.other,
+  ],
+  ReportTarget.post => const [
+    ReportReason.inappropriate,
+    ReportReason.harassment,
+    ReportReason.spam,
+    ReportReason.other,
+  ],
+  ReportTarget.message => const [
+    ReportReason.harassment,
+    ReportReason.inappropriate,
+    ReportReason.spam,
+    ReportReason.other,
+  ],
+  ReportTarget.group => const [
+    ReportReason.dangerous,
+    ReportReason.inappropriate,
+    ReportReason.spam,
+    ReportReason.other,
+  ],
+};
+
 /// Whether the server accepts [details] for a report: none, or at most
 /// `BusinessRules.reportDetailsMaxLength` code points once trimmed.
 bool isValidReportDetails(String? details) =>

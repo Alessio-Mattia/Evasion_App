@@ -21,7 +21,18 @@ import 'package:go_router/go_router.dart';
 /// It opens on the campus, then moves to the phone's position once known.
 /// Without the location permission, it simply stays there.
 class PostsMapScreen extends ConsumerStatefulWidget {
-  const PostsMapScreen({super.key});
+  const PostsMapScreen({
+    required this.userId,
+    required this.onReport,
+    super.key,
+  });
+
+  /// The signed-in user, who reports others' posts, not their own.
+  final String userId;
+
+  /// Provided by the router, so that this feature does not depend on
+  /// moderation: reports a post, and returns whether it was reported.
+  final Future<bool> Function(String postId) onReport;
 
   @override
   ConsumerState<PostsMapScreen> createState() => _PostsMapScreenState();
@@ -53,6 +64,13 @@ class _PostsMapScreenState extends ConsumerState<PostsMapScreen> {
     if (published ?? false) {
       await ref.read(mapFeedControllerProvider.notifier).refresh();
     }
+  }
+
+  Future<void> _report(Post post) async {
+    if (!await widget.onReport(post.id) || !mounted) return;
+    // A reported post disappears for the user.
+    ref.read(mapFeedControllerProvider.notifier).hide(post.id);
+    setState(() => _selectedId = null);
   }
 
   Post? _selected(List<Post> posts) {
@@ -136,6 +154,9 @@ class _PostsMapScreenState extends ConsumerState<PostsMapScreen> {
                     now: DateTime.now(),
                     onTogglePin: () =>
                         unawaited(controller.togglePin(selected)),
+                    onReport: selected.authorId == widget.userId
+                        ? null
+                        : () => unawaited(_report(selected)),
                   ),
               ],
             ),

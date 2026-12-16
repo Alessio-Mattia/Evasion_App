@@ -31,4 +31,19 @@ void main() {
     // An emoji is one code point, though two UTF-16 units.
     expect(isValidReportDetails('😀' * max), isTrue);
   });
+
+  test('each target offers its own reasons, ending with anything else', () {
+    for (final target in ReportTarget.values) {
+      expect(reportReasonsFor(target).last, ReportReason.other);
+    }
+    expect(
+      reportReasonsFor(ReportTarget.profile),
+      containsAll([ReportReason.fakeProfile, ReportReason.minor]),
+    );
+    expect(
+      reportReasonsFor(ReportTarget.post),
+      isNot(contains(ReportReason.minor)),
+    );
+    expect(reportReasonsFor(ReportTarget.group).first, ReportReason.dangerous);
+  });
 }
