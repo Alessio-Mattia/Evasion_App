@@ -799,6 +799,8 @@
   "@conversationDeleteBody": {"description": "Text of the dialog deleting a message."},
   "conversationDelete": "Supprimer",
   "@conversationDelete": {"description": "Button deleting a message."},
+  "conversationUnselect": "Annuler la sélection",
+  "@conversationUnselect": {"description": "Tooltip of the button closing the actions on a selected message."},
   "dayToday": "Aujourd'hui",
   "@dayToday": {"description": "Separator above the messages of today."},
   "friendsWrite": "Écrire à un ami",
