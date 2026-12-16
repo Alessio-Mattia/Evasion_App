@@ -24,7 +24,8 @@ Future<bool> showReportSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    showDragHandle: true,
+    // A drag would close the sheet while sending, past its PopScope.
+    enableDrag: false,
     builder: (context) => ReportSheet(target: target, targetId: targetId),
   );
   if (sent ?? false) {
@@ -70,7 +71,10 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
         );
     if (!mounted) return;
     if (failure == null) {
-      Navigator.of(context).pop(true);
+      // Only the sheet itself: never the page under it.
+      if (ModalRoute.of(context)?.isCurrent ?? false) {
+        Navigator.of(context).pop(true);
+      }
       return;
     }
     final l10n = AppLocalizations.of(context);
@@ -93,66 +97,72 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
         reason != null && !sending && isValidReportDetails(_details.text);
     final error = _error;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            Text(
-              reportTitle(l10n, widget.target),
-              style: theme.textTheme.titleLarge,
-            ),
-            Text(
-              l10n.reportPrivacy,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            RadioGroup<ReportReason>(
-              groupValue: reason,
-              onChanged: (choice) => setState(() => _reason = choice),
-              child: Column(
-                children: [
-                  for (final choice in reportReasonsFor(widget.target))
-                    RadioListTile(
-                      value: choice,
-                      enabled: !sending,
-                      title: Text(reportReasonLabel(l10n, choice)),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                ],
-              ),
-            ),
-            TextField(
-              controller: _details,
-              enabled: !sending,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: BusinessRules.reportDetailsMaxLength,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(hintText: l10n.reportDetailsHint),
-            ),
-            if (error != null)
+    // While sending, the sheet stays: its answer decides what follows.
+    return PopScope(
+      canPop: !sending,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
               Text(
-                error,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
+                reportTitle(l10n, widget.target),
+                style: theme.textTheme.titleLarge,
+              ),
+              Text(
+                l10n.reportPrivacy,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-            FilledButton(
-              onPressed: canSend ? () => unawaited(_send(reason)) : null,
-              child: sending
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.reportSend),
-            ),
-          ],
+              RadioGroup<ReportReason>(
+                groupValue: reason,
+                onChanged: (choice) => setState(() => _reason = choice),
+                child: Column(
+                  children: [
+                    for (final choice in reportReasonsFor(widget.target))
+                      RadioListTile(
+                        value: choice,
+                        enabled: !sending,
+                        title: Text(reportReasonLabel(l10n, choice)),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                  ],
+                ),
+              ),
+              TextField(
+                controller: _details,
+                enabled: !sending,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: BusinessRules.reportDetailsMaxLength,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(hintText: l10n.reportDetailsHint),
+              ),
+              if (error != null)
+                Text(
+                  error,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              FilledButton(
+                onPressed: canSend ? () => unawaited(_send(reason)) : null,
+                child: sending
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(l10n.reportSend),
+              ),
+            ],
+          ),
         ),
       ),
     );

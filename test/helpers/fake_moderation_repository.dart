@@ -20,6 +20,9 @@ class FakeModerationRepository implements ModerationRepository {
   /// Set to make the next calls fail, for example with `NotFoundFailure`.
   AppFailure? failure;
 
+  /// Set to make each report take that long, like a slow network.
+  Duration? delay;
+
   @override
   Future<void> report({
     required ReportTarget target,
@@ -27,6 +30,7 @@ class FakeModerationRepository implements ModerationRepository {
     required ReportReason reason,
     String? details,
   }) async {
+    if (delay case final delay?) await Future<void>.delayed(delay);
     if (failure case final failure?) throw failure;
     if (!isValidReportDetails(details)) throw const InvalidInputFailure();
     final already = reports.any(
