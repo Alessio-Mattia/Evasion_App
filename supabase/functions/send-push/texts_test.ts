@@ -1,4 +1,4 @@
-// deno test supabase/functions/send-push (not run by the CI yet).
+// Run by the CI (functions-tests), or: deno test supabase/functions/send-push
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { fcmMessage, parseServiceAccount } from "./fcm.ts";
