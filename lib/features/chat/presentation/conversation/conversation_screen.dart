@@ -6,6 +6,7 @@ import 'package:evasion/features/chat/presentation/conversation/chat_authors.dar
 import 'package:evasion/features/chat/presentation/conversation/composer.dart';
 import 'package:evasion/features/chat/presentation/conversation/conversation_controller.dart';
 import 'package:evasion/features/chat/presentation/conversation/conversation_header.dart';
+import 'package:evasion/features/chat/presentation/conversation/message_actions_bar.dart';
 import 'package:evasion/features/chat/presentation/conversation/message_list.dart';
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/chat/presentation/messages_empty.dart';
@@ -22,6 +23,7 @@ class ConversationScreen extends ConsumerStatefulWidget {
     required this.conversationId,
     this.loadMembers,
     this.onOpenProfile,
+    this.onReport,
     super.key,
   });
 
@@ -36,6 +38,10 @@ class ConversationScreen extends ConsumerStatefulWidget {
   /// Opens the profile of the friend of a private conversation.
   final ValueChanged<String>? onOpenProfile;
 
+  /// Provided by the router, which knows the moderation: reports a message
+  /// of someone else. True once the report is sent.
+  final Future<bool> Function(String messageId)? onReport;
+
   @override
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
@@ -43,6 +49,9 @@ class ConversationScreen extends ConsumerStatefulWidget {
 class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   /// Who signs the messages, once known to be a group's or an event's chat.
   ChatAuthors? _authors;
+
+  /// The message whose actions show in the top bar.
+  Message? _selected;
 
   ConversationControllerProvider get _provider =>
       conversationControllerProvider(widget.userId, widget.conversationId);
@@ -83,7 +92,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (messages != null) _authors!.see(messages);
   }
 
+  void _select(Message? message) => setState(() => _selected = message);
+
   Future<void> _delete(Message message) async {
+    _select(null);
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -107,6 +119,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (failure != null && mounted) showFailureSnackBar(context, failure);
   }
 
+  /// Reports [message], then takes it out of the conversation.
+  Future<void> _report(Message message) async {
+    _select(null);
+    final sent = await widget.onReport!(message.id);
+    if (sent && mounted) await ref.read(_provider.notifier).hide(message.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -117,45 +136,64 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         .firstOrNull;
     final party = summary?.party;
     final controller = ref.read(_provider.notifier);
+    final selected = _selected;
+    final mine = selected?.senderId == widget.userId;
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: ConversationHeader(
-          party: party,
-          onTap: switch (party) {
-            FriendParty(:final friendId) when widget.onOpenProfile != null =>
-              () => widget.onOpenProfile!(friendId),
-            _ => null,
-          },
-        ),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: switch (ref.watch(_provider)) {
-              AsyncValue(:final value?) => MessageList(
-                view: value,
-                me: widget.userId,
-                authors: party is FriendParty ? null : _authors,
-                onLoadOlder: controller.loadOlder,
-                onDelete: _delete,
-              ),
-              AsyncValue(:final error?) => MessagesEmpty(
-                message: failureMessage(context, error),
-                action: FilledButton(
-                  onPressed: () => ref.invalidate(_provider),
-                  child: Text(l10n.retry),
+    return PopScope(
+      // Back first closes the actions on a selected message.
+      canPop: selected == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(null);
+      },
+      child: Scaffold(
+        appBar: selected != null
+            ? MessageActionsBar(
+                onClose: () => _select(null),
+                onDelete: mine ? () => _delete(selected) : null,
+                onReport: !mine && widget.onReport != null
+                    ? () => _report(selected)
+                    : null,
+              )
+            : AppBar(
+                titleSpacing: 0,
+                title: ConversationHeader(
+                  party: party,
+                  onTap: switch (party) {
+                    FriendParty(:final friendId)
+                        when widget.onOpenProfile != null =>
+                      () => widget.onOpenProfile!(friendId),
+                    _ => null,
+                  },
                 ),
               ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
-          ),
-          if (summary == null || summary.canWrite)
-            Composer(onSend: controller.send)
-          else
-            ClosedComposer(l10n.conversationCannotWrite),
-        ],
+        body: Column(
+          children: [
+            Expanded(
+              child: switch (ref.watch(_provider)) {
+                AsyncValue(:final value?) => MessageList(
+                  view: value,
+                  me: widget.userId,
+                  authors: party is FriendParty ? null : _authors,
+                  onLoadOlder: controller.loadOlder,
+                  selectedId: selected?.id,
+                  onSelect: _select,
+                ),
+                AsyncValue(:final error?) => MessagesEmpty(
+                  message: failureMessage(context, error),
+                  action: FilledButton(
+                    onPressed: () => ref.invalidate(_provider),
+                    child: Text(l10n.retry),
+                  ),
+                ),
+                _ => const Center(child: CircularProgressIndicator()),
+              },
+            ),
+            if (summary == null || summary.canWrite)
+              Composer(onSend: controller.send)
+            else
+              ClosedComposer(l10n.conversationCannotWrite),
+          ],
+        ),
       ),
     );
   }

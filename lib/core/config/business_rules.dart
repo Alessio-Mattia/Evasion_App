@@ -372,12 +372,14 @@ abstract final class BusinessRules {
   /// Also enforced in SQL (report_content).
   static const int reportsPerDayMax = 20;
 
-  /// Different people reporting a post hide it for everyone but its author,
-  /// until a review. Also enforced in SQL (report_content).
+  /// Different people reporting a post, since its last review, hide it for
+  /// everyone but its author, until a review. Also enforced in SQL
+  /// (report_content).
   static const int postReportsBeforeHidden = 3;
 
-  /// Different people reporting an event take it off the map for everyone
-  /// but its members, and nobody can join it any more, until a review.
+  /// Different people reporting an event, since its last review, take it off
+  /// the map for everyone but its members, and nobody can join it any more,
+  /// until a review.
   /// Also enforced in SQL (report_content).
   static const int eventReportsBeforeHidden = 3;
 

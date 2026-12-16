@@ -138,6 +138,21 @@ class ConversationController extends _$ConversationController {
     }
   }
 
+  /// Takes [messageId] out of the conversation once the user reported it,
+  /// as the server already does for every later load. The list of
+  /// conversations reloads too, in case it was the last message.
+  Future<void> hide(String messageId) async {
+    _update(
+      (current) => current.copyWith(
+        messages: [
+          for (final message in current.messages)
+            if (message.id != messageId) message,
+        ],
+      ),
+    );
+    await ref.read(conversationsControllerProvider(userId).notifier).refresh();
+  }
+
   /// Deletes a message of the user, for everyone. Returns why it failed, if
   /// it did.
   Future<AppFailure?> delete(Message message) async {

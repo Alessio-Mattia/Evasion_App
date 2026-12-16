@@ -18,7 +18,8 @@ class MessageList extends StatelessWidget {
     required this.me,
     required this.authors,
     required this.onLoadOlder,
-    required this.onDelete,
+    required this.onSelect,
+    this.selectedId,
     super.key,
   });
 
@@ -28,7 +29,10 @@ class MessageList extends StatelessWidget {
   /// Null in a private conversation, which signs no message.
   final ChatAuthors? authors;
   final Future<void> Function() onLoadOlder;
-  final ValueChanged<Message> onDelete;
+
+  /// Selects a message, to delete or report it.
+  final ValueChanged<Message> onSelect;
+  final String? selectedId;
 
   @override
   Widget build(BuildContext context) {
@@ -72,9 +76,10 @@ class MessageList extends StatelessWidget {
                   isMine: message.senderId == me,
                   showTime: showTime,
                   author: showAuthor ? _author(message, l10n) : null,
-                  onLongPress: message.senderId == me && !message.isDeleted
-                      ? () => onDelete(message)
-                      : null,
+                  selected: message.id == selectedId,
+                  onLongPress: message.isDeleted
+                      ? null
+                      : () => onSelect(message),
                 ),
               ),
           };

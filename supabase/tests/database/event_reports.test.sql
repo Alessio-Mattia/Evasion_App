@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(50);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice organizes a picnic, open, and a dinner on request; Eve organizes a
@@ -294,6 +294,111 @@ select is(
     'profile', pg_temp.user_id('gus'), 'other')),
   'error 23514',
   'nobody reports themselves'
+);
+
+-- Reviewing -----------------------------------------------------------------------
+
+-- What person was told about the event title: "kind reason" lines.
+create function pg_temp.told(person text, title text)
+returns text
+language sql
+as $$
+  select coalesce(
+    pg_temp.value_as(person, format(
+      'select string_agg(concat_ws('' '', kind, reason), '', '' order by kind)
+       from public.my_notifications()
+       where group_title = %L and kind <> ''event_request''', title)),
+    'nothing');
+$$;
+
+-- How many people Alice sees in the dinner, requests included.
+create function pg_temp.dinner_people()
+returns text
+language sql
+as $$
+  select pg_temp.value_as('alice', format(
+    'select count(*) from public.event_members(%L)', pg_temp.kept('dinner')));
+$$;
+
+select is(pg_temp.dinner_people(), '1',
+  'the organizer of a hidden event does not see its requests');
+select is(pg_temp.told('alice', 'Dîner'), 'nothing',
+  'and is not told that it is hidden');
+
+select private.reopen_event(pg_temp.kept('dinner'));
+
+select ok(pg_temp.sees('frank', 'dinner'), 'an event opened again is back');
+select is(pg_temp.dinner_people(), '2', 'with its requests');
+select ok(not pg_temp.sees('carol', 'dinner'),
+  'though not for whoever reported it');
+select is(pg_temp.told('alice', 'Dîner') || ', ' || pg_temp.told('frank', 'Dîner'),
+  'nothing, nothing', 'nobody is told');
+select is(
+  (select string_agg(distinct status::text, ', ') from public.reports
+   where target_id = pg_temp.kept('dinner') and reviewed_at is not null),
+  'dismissed',
+  'its reports are dismissed'
+);
+
+select pg_temp.report('gus', 'group', 'dinner');
+select ok(not pg_temp.hidden('dinner'),
+  'one more report does not hide it again');
+select pg_temp.report('bob', 'group', 'dinner');
+select pg_temp.report('eve', 'group', 'dinner');
+select ok(pg_temp.hidden('dinner'), 'three new ones do');
+
+select private.take_down_event(pg_temp.kept('dinner'), 'discrimination');
+
+select is(
+  (select count(*)::int from public.groups
+   where id = pg_temp.kept('dinner')),
+  0,
+  'an event taken down is deleted'
+);
+select is(pg_temp.told('alice', 'Dîner'), 'event_taken_down discrimination',
+  'its organizer is told why');
+select is(pg_temp.told('frank', 'Dîner'), 'event_cancelled',
+  'someone who asked to come only that it is cancelled');
+select is(
+  (select string_agg(status::text, ', ' order by status) from public.reports
+   where target_id = pg_temp.kept('dinner')),
+  'dismissed, dismissed, dismissed, actioned, actioned, actioned',
+  'the new reports are actioned, the ones already dismissed stay so'
+);
+select is(private.push_category('event_taken_down'), 'events',
+  'the organizer is pushed too');
+
+select private.take_down_event(pg_temp.kept('picnic'), 'dangerous');
+select is(pg_temp.told('bob', 'Pique-nique'), 'event_cancelled',
+  'a participant is told that it is cancelled, never why');
+
+select pg_temp.join('dave', 'party');
+update public.groups
+set starts_at = now() - interval '1 day 2 hours',
+  ends_at = now() - interval '1 day'
+where id = pg_temp.kept('party');
+select private.take_down_event(pg_temp.kept('party'), 'rules');
+select is(pg_temp.told('dave', 'Fête') || ', ' || pg_temp.told('eve', 'Fête'),
+  'nothing, event_taken_down rules',
+  'once the event is over, only its organizer is told');
+
+select throws_ok(
+  format('select private.take_down_event(%L, %L)', gen_random_uuid(), 'spam'),
+  'P0002', null, 'an unknown event cannot be taken down');
+select throws_ok(
+  format('select private.reopen_event(%L)', gen_random_uuid()),
+  'P0002', null, 'nor opened again');
+select is(
+  pg_temp.try('alice', format('select private.take_down_event(%L, %L)',
+    gen_random_uuid(), 'spam')),
+  'error 42501',
+  'the app cannot take an event down'
+);
+select is(
+  pg_temp.try('alice', format('select private.reopen_event(%L)',
+    gen_random_uuid())),
+  'error 42501',
+  'nor open it again'
 );
 
 select * from finish();
