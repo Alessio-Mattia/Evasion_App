@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(36);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice is friends with Bob and Carol; Bob and Carol are not friends.
@@ -95,6 +95,26 @@ begin
   from public.my_conversations();
   reset role;
   return coalesce(result, 'nothing');
+end;
+$$;
+
+-- The last message and the unread count of the conversation of key, in the
+-- list of person.
+create function pg_temp.preview(person text, key text)
+returns text
+language plpgsql
+as $$
+declare
+  result text;
+begin
+  perform pg_temp.act_as(person);
+  select format('%s, %s unread', coalesce(last_message_body, 'no message'),
+      unread_count)
+    into result
+  from public.my_conversations()
+  where conversation_id = pg_temp.kept(key);
+  reset role;
+  return coalesce(result, 'not listed');
 end;
 $$;
 
@@ -314,6 +334,46 @@ select is(pg_temp.read('carol', 'alice-carol'), 'nothing',
   'and for the one who blocked');
 select is(pg_temp.list('alice'), 'Bob 0 closed',
   'it leaves the list too');
+
+-- Reported messages -----------------------------------------------------------
+-- Without the block: Alice reads both conversations again, though closed.
+
+delete from public.blocks;
+update public.conversation_members
+set last_read_at = now() - interval '30 seconds';
+update public.messages
+set created_at = now() - interval '10 seconds'
+where body = 'Hello Carol';
+
+insert into public.messages (conversation_id, sender_id, body, created_at)
+values
+  (pg_temp.kept('alice-bob'), pg_temp.user_id('bob'), 'Coucou',
+    now() - interval '20 seconds'),
+  (pg_temp.kept('alice-bob'), pg_temp.user_id('bob'), 'Une insulte',
+    now() - interval '10 seconds');
+insert into kept
+select body, id from public.messages
+where body in ('Une insulte', 'Hello Carol');
+
+select is(pg_temp.preview('alice', 'alice-bob'), 'Une insulte, 2 unread',
+  'before a report, the list shows the last message');
+
+select pg_temp.try('alice', format(
+  'select public.report_content(%L, %L, %L)', 'message',
+  pg_temp.kept('Une insulte'), 'harassment'));
+
+select is(pg_temp.preview('alice', 'alice-bob'), 'Coucou, 1 unread',
+  'a reported message leaves the preview and the unread count');
+select is(pg_temp.preview('bob', 'alice-bob'), 'Une insulte, 0 unread',
+  'but not for its sender, who learns nothing');
+
+select is(pg_temp.preview('carol', 'alice-carol'), 'Hello Carol, 1 unread',
+  'a conversation with a single message');
+select pg_temp.try('carol', format(
+  'select public.report_content(%L, %L, %L)', 'message',
+  pg_temp.kept('Hello Carol'), 'spam'));
+select is(pg_temp.preview('carol', 'alice-carol'), 'no message, 0 unread',
+  'is empty once that message is reported');
 
 -- Access and Realtime ---------------------------------------------------------
 

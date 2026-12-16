@@ -41,7 +41,8 @@ abstract interface class MessagesRepository {
   /// Marks the conversation as read by the user, up to now.
   Future<void> markAsRead(String conversationId);
 
-  /// The user's conversations, the most recently active first.
+  /// The user's conversations, the most recently active first. The messages
+  /// they reported are left out of the last message and the unread count.
   Future<List<ConversationSummary>> fetchConversations();
 
   /// A page of at most `BusinessRules.messagesPageSize` messages of the
