@@ -7,6 +7,8 @@ import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+enum _ProfileAction { report }
+
 /// The profile of someone else, read only: the carousel, how the user met
 /// them, then the bio.
 class OtherProfileScreen extends ConsumerWidget {
@@ -14,6 +16,7 @@ class OtherProfileScreen extends ConsumerWidget {
     required this.userId,
     this.meetingNote,
     this.showBackButton = true,
+    this.onReport,
     super.key,
   });
 
@@ -26,6 +29,10 @@ class OtherProfileScreen extends ConsumerWidget {
   /// False when the screen it was opened from is gone, such as the connect
   /// screen after a new connection.
   final bool showBackButton;
+
+  /// Provided by the router, so that this feature does not depend on
+  /// moderation: reports the person. Their profile stays.
+  final VoidCallback? onReport;
 
   Future<void> _reload(WidgetRef ref) async {
     ref
@@ -40,9 +47,28 @@ class OtherProfileScreen extends ConsumerWidget {
     final pages =
         ref.watch(otherPagesProvider(userId)).value ?? const <ProfilePage>[];
 
+    final profile = ref.watch(publicProfileProvider(userId));
+    final onReport = this.onReport;
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
-      appBar: AppBar(automaticallyImplyLeading: showBackButton),
-      body: switch (ref.watch(publicProfileProvider(userId))) {
+      appBar: AppBar(
+        automaticallyImplyLeading: showBackButton,
+        actions: [
+          if (onReport != null && profile.hasValue)
+            PopupMenuButton<_ProfileAction>(
+              tooltip: l10n.profileMenu,
+              onSelected: (_) => onReport(),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _ProfileAction.report,
+                  child: Text(l10n.reportAction),
+                ),
+              ],
+            ),
+        ],
+      ),
+      body: switch (profile) {
         AsyncValue(:final value?) => RefreshIndicator(
           onRefresh: () => _reload(ref),
           child: ListView(
@@ -60,7 +86,7 @@ class OtherProfileScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              AppLocalizations.of(context).otherProfileUnavailable,
+              l10n.otherProfileUnavailable,
               textAlign: TextAlign.center,
             ),
           ),

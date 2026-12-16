@@ -14,19 +14,23 @@ String timeLeft(AppLocalizations l10n, DateTime expiresAt, DateTime now) {
   return l10n.postTimeLeftMinutes(left.inMinutes < 1 ? 1 : left.inMinutes);
 }
 
-/// The post tapped on the map: its photo, author, caption, time left, and
-/// the pin button.
+/// The post tapped on the map: its photo, author, caption, time left, the
+/// pin button, and the report button for someone else's post.
 class PostCard extends StatelessWidget {
   const PostCard({
     required this.post,
     required this.onTogglePin,
     required this.now,
+    this.onReport,
     super.key,
   });
 
   final Post post;
   final VoidCallback onTogglePin;
   final DateTime now;
+
+  /// Null for the user's own post.
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -93,13 +97,24 @@ class PostCard extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: onTogglePin,
-              tooltip: post.isPinned ? l10n.postUnpin : l10n.postPin,
-              isSelected: post.isPinned,
-              color: colors.onSurfaceVariant,
-              selectedIcon: Icon(Icons.push_pin, color: colors.primary),
-              icon: const Icon(Icons.push_pin_outlined),
+            Column(
+              children: [
+                IconButton(
+                  onPressed: onTogglePin,
+                  tooltip: post.isPinned ? l10n.postUnpin : l10n.postPin,
+                  isSelected: post.isPinned,
+                  color: colors.onSurfaceVariant,
+                  selectedIcon: Icon(Icons.push_pin, color: colors.primary),
+                  icon: const Icon(Icons.push_pin_outlined),
+                ),
+                if (onReport case final onReport?)
+                  IconButton(
+                    onPressed: onReport,
+                    tooltip: l10n.reportAction,
+                    color: colors.onSurfaceVariant,
+                    icon: const Icon(Icons.outlined_flag),
+                  ),
+              ],
             ),
           ],
         ),

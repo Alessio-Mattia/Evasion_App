@@ -3,6 +3,7 @@ import 'package:evasion/app/router/access_status.dart';
 import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/app/router/app_shell.dart';
 import 'package:evasion/app/router/chat_members.dart';
+import 'package:evasion/app/router/other_profile_route.dart';
 import 'package:evasion/app/startup/startup_screen.dart';
 import 'package:evasion/core/models/geo_point.dart';
 import 'package:evasion/features/auth/presentation/current_user.dart';
@@ -19,6 +20,8 @@ import 'package:evasion/features/connections/presentation/friends/friends_picker
 import 'package:evasion/features/connections/presentation/friends/friends_screen.dart';
 import 'package:evasion/features/encounters/presentation/crossing_note.dart';
 import 'package:evasion/features/encounters/presentation/crossings_screen.dart';
+import 'package:evasion/features/moderation/domain/report.dart';
+import 'package:evasion/features/moderation/presentation/report/report_sheet.dart';
 import 'package:evasion/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:evasion/features/posts/presentation/create_post/create_post_screen.dart';
 import 'package:evasion/features/posts/presentation/map/posts_map_screen.dart';
@@ -26,7 +29,6 @@ import 'package:evasion/features/posts/presentation/place_picker/place_picker_sc
 import 'package:evasion/features/profile/domain/page_draft.dart';
 import 'package:evasion/features/profile/presentation/editor/edit_page_screen.dart';
 import 'package:evasion/features/profile/presentation/editor/new_page_screen.dart';
-import 'package:evasion/features/profile/presentation/other_profile/other_profile_screen.dart';
 import 'package:evasion/features/profile/presentation/own_profile.dart';
 import 'package:evasion/features/profile/presentation/profile_edit/edit_profile_screen.dart';
 import 'package:evasion/features/profile/presentation/profile_screen.dart';
@@ -124,7 +126,18 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.map,
-                builder: (context, state) => const PostsMapScreen(),
+                builder: (context, state) =>
+                    switch (ref.read(currentUserProvider)) {
+                      final user? => PostsMapScreen(
+                        userId: user.id,
+                        onReport: (postId) => showReportSheet(
+                          context,
+                          target: ReportTarget.post,
+                          targetId: postId,
+                        ),
+                      ),
+                      null => const SizedBox.shrink(),
+                    },
               ),
             ],
           ),
@@ -137,8 +150,9 @@ GoRouter appRouter(Ref ref) {
                 routes: [
                   GoRoute(
                     path: 'profile/:${AppRoutes.userIdParameter}',
-                    builder: (context, state) => OtherProfileScreen(
-                      userId: state.pathParameters[AppRoutes.userIdParameter]!,
+                    builder: (context, state) => otherProfileScreen(
+                      context,
+                      state.pathParameters[AppRoutes.userIdParameter]!,
                       meetingNote: switch (state.uri.queryParameters[AppRoutes
                           .crossingParameter]) {
                         final id? => CrossingNote(crossingId: id),
@@ -196,9 +210,9 @@ GoRouter appRouter(Ref ref) {
                     routes: [
                       GoRoute(
                         path: 'profile/:${AppRoutes.userIdParameter}',
-                        builder: (context, state) => OtherProfileScreen(
-                          userId:
-                              state.pathParameters[AppRoutes.userIdParameter]!,
+                        builder: (context, state) => otherProfileScreen(
+                          context,
+                          state.pathParameters[AppRoutes.userIdParameter]!,
                         ),
                       ),
                     ],
@@ -226,9 +240,9 @@ GoRouter appRouter(Ref ref) {
                     routes: [
                       GoRoute(
                         path: 'profile/:${AppRoutes.userIdParameter}',
-                        builder: (context, state) => OtherProfileScreen(
-                          userId:
-                              state.pathParameters[AppRoutes.userIdParameter]!,
+                        builder: (context, state) => otherProfileScreen(
+                          context,
+                          state.pathParameters[AppRoutes.userIdParameter]!,
                         ),
                       ),
                     ],
@@ -237,8 +251,9 @@ GoRouter appRouter(Ref ref) {
                     path: 'friend/:${AppRoutes.userIdParameter}',
                     // Reached from the connect screen, which is gone: the
                     // tab bar leads elsewhere.
-                    builder: (context, state) => OtherProfileScreen(
-                      userId: state.pathParameters[AppRoutes.userIdParameter]!,
+                    builder: (context, state) => otherProfileScreen(
+                      context,
+                      state.pathParameters[AppRoutes.userIdParameter]!,
                       showBackButton: false,
                     ),
                   ),

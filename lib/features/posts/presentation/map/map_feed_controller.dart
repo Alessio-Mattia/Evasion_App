@@ -48,6 +48,19 @@ class MapFeedController extends _$MapFeedController {
     }
   }
 
+  /// Takes [postId] off the map at once, as the server does for a post the
+  /// user reported.
+  void hide(String postId) {
+    state = (
+      posts: [
+        for (final post in state.posts)
+          if (post.id != postId) post,
+      ],
+      areaTooLarge: state.areaTooLarge,
+      failure: state.failure,
+    );
+  }
+
   /// Loads the current area again, after a new post for example.
   Future<void> refresh() async {
     if (_area case final area?) await showArea(area);

@@ -12,6 +12,7 @@ import 'package:evasion/features/connections/data/supabase_connections_repositor
 import 'package:evasion/features/encounters/data/supabase_encounters_repository.dart';
 import 'package:evasion/features/groups/data/supabase_events_repository.dart';
 import 'package:evasion/features/groups/data/supabase_groups_repository.dart';
+import 'package:evasion/features/moderation/data/supabase_moderation_repository.dart';
 import 'package:evasion/features/onboarding/data/supabase_onboarding_repository.dart';
 import 'package:evasion/features/posts/data/supabase_posts_repository.dart';
 import 'package:evasion/features/profile/data/supabase_profile_repository.dart';
@@ -27,6 +28,7 @@ import 'fake_groups_repository.dart';
 import 'fake_location_service.dart';
 import 'fake_map_view.dart';
 import 'fake_messages_repository.dart';
+import 'fake_moderation_repository.dart';
 import 'fake_photo_picker.dart';
 import 'fake_posts_repository.dart';
 import 'fake_profile_repositories.dart';
@@ -58,6 +60,7 @@ Future<void> pumpEvasionApp(
   FakeMessagesRepository? messages,
   FakeEventsRepository? events,
   FakeGroupsRepository? groups,
+  FakeModerationRepository? moderation,
 }) async {
   final store = profiles ?? FakeProfileStore(completeProfile(testUser.id));
   await tester.pumpWidget(
@@ -99,6 +102,9 @@ Future<void> pumpEvasionApp(
         ),
         groupsRepositoryProvider.overrideWithValue(
           groups ?? FakeGroupsRepository(),
+        ),
+        moderationRepositoryProvider.overrideWithValue(
+          moderation ?? FakeModerationRepository(),
         ),
         // The camera cannot run in widget tests either.
         scannerViewBuilderProvider.overrideWithValue(
