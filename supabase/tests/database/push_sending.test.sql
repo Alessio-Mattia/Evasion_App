@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(26);
+select plan(27);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice is friends with Bob, Carol and Dave. Alice has two phones, Bob,
@@ -294,6 +294,16 @@ select is(pg_temp.pushed(pg_temp.send('bob', 'study chat', 'Coucou')),
   'a1 Bob in Révisions: Coucou, a2 Bob in Révisions: Coucou, '
     || 'd1 Bob in Révisions: Coucou',
   'never from someone the member blocked'
+);
+delete from public.blocks;
+
+select pg_temp.fresh();
+insert into public.blocks (blocker_id, blocked_id)
+values (pg_temp.user_id('bob'), pg_temp.user_id('carol'));
+select is(pg_temp.pushed(pg_temp.send('bob', 'study chat', 'Et toi ?')),
+  'a1 Bob in Révisions: Et toi ?, a2 Bob in Révisions: Et toi ?, '
+    || 'c1 Bob in Révisions: Et toi ?, d1 Bob in Révisions: Et toi ?',
+  'but from someone who blocked the member, who would notice otherwise'
 );
 delete from public.blocks;
 

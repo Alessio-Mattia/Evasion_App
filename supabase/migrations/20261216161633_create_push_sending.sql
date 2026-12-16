@@ -8,9 +8,13 @@
 --   group_handed_over. Other notifications stay in the app only, and likes
 --   are never told;
 -- - each category can be turned off (create_push_tokens, wants_push);
--- - nobody suspended receives a push, and nobody receives one about someone
---   they cannot see; in a group or an event, no push for a message of
---   someone the user blocked (the app folds them);
+-- - nobody suspended receives a push, and a notification never names someone
+--   the user cannot see;
+-- - in a group or an event, no push for a message of someone the user
+--   blocked (the app folds them), but one for a message of someone who
+--   blocked the user: blocks do not apply inside a group, so they read that
+--   message and its sender in the chat anyway, and pushes missing from one
+--   member only would tell them who blocked them;
 -- - a conversation pushes at most once a minute to a member who has not
 --   read since its last push (BusinessRules.pushMessageCooldown); the phone
 --   also replaces the previous push of a conversation by the new one.
@@ -103,8 +107,9 @@ $$;
 
 -- The devices to tell about message_id, with what to say, and records the
 -- push for the cooldown. For every member but the sender who reads it, is
--- not suspended, wants messages, did not block the sender, and was not
--- pushed about the conversation in the last minute without reading since
+-- not suspended, wants messages, did not block the sender (being blocked by
+-- them changes nothing, see above), and was not pushed about the
+-- conversation in the last minute without reading since
 -- (BusinessRules.pushMessageCooldown).
 create function public.push_for_message(message_id uuid)
 returns table (
