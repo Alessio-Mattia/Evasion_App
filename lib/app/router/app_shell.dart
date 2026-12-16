@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/core/models/location_mode.dart';
 import 'package:evasion/features/auth/presentation/current_user.dart';
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/encounters/presentation/location_reporting.dart';
+import 'package:evasion/features/notifications/presentation/push_registration.dart';
 import 'package:evasion/features/settings/presentation/settings_controller.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +14,7 @@ import 'package:go_router/go_router.dart';
 
 /// The tabs. While they show, the position is sent for crossings if the user
 /// is visible: this joins the settings and the encounters, which do not know
-/// each other.
+/// each other. Showing them registers this device for push notifications.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({
     required this.navigationShell,
@@ -32,6 +35,14 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// Tabs left on a page the user only passes through: they open on their
   /// root next time.
   final Set<int> _tabsToReset = {};
+
+  @override
+  void initState() {
+    super.initState();
+    // The tabs show once signed in with a complete profile: the moment to
+    // ask for notifications and register this device.
+    unawaited(ref.read(pushRegistrationProvider.notifier).start());
+  }
 
   void _selectTab(int index) {
     final shell = widget.navigationShell;

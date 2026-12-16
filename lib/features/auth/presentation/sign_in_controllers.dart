@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:evasion/core/session/before_sign_out.dart';
 import 'package:evasion/features/auth/data/supabase_auth_repository.dart';
 import 'package:evasion/features/auth/domain/auth_validators.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -50,9 +51,10 @@ class SignOutController extends _$SignOutController {
 
   Future<void> signOut() async {
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).signOut(),
-    );
+    final result = await AsyncValue.guard(() async {
+      await ref.read(beforeSignOutProvider)();
+      await ref.read(authRepositoryProvider).signOut();
+    });
     if (ref.mounted) state = result;
   }
 }

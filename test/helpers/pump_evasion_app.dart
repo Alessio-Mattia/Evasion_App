@@ -1,6 +1,8 @@
 import 'package:evasion/app/app.dart';
+import 'package:evasion/app/app_overrides.dart';
 import 'package:evasion/app/config/app_environment.dart';
 import 'package:evasion/core/map/map_view.dart';
+import 'package:evasion/core/push/push_messaging.dart';
 import 'package:evasion/core/scanner/scanner_view.dart';
 import 'package:evasion/core/services/location_service.dart';
 import 'package:evasion/core/services/photo_picker.dart';
@@ -13,6 +15,7 @@ import 'package:evasion/features/encounters/data/supabase_encounters_repository.
 import 'package:evasion/features/groups/data/supabase_events_repository.dart';
 import 'package:evasion/features/groups/data/supabase_groups_repository.dart';
 import 'package:evasion/features/moderation/data/supabase_moderation_repository.dart';
+import 'package:evasion/features/notifications/data/supabase_push_tokens_repository.dart';
 import 'package:evasion/features/onboarding/data/supabase_onboarding_repository.dart';
 import 'package:evasion/features/posts/data/supabase_posts_repository.dart';
 import 'package:evasion/features/profile/data/supabase_profile_repository.dart';
@@ -32,6 +35,8 @@ import 'fake_moderation_repository.dart';
 import 'fake_photo_picker.dart';
 import 'fake_posts_repository.dart';
 import 'fake_profile_repositories.dart';
+import 'fake_push_messaging.dart';
+import 'fake_push_tokens_repository.dart';
 import 'fake_scanner_view.dart';
 import 'fake_settings_repository.dart';
 import 'fake_storage_images.dart';
@@ -43,7 +48,9 @@ import 'fake_storage_images.dart';
 /// the links to private photos, [location] the phone's position and [posts]
 /// the posts, [map] the native map, [connections] the friends and QR codes,
 /// [scanner] the camera reading them, [messages] the conversations, and
-/// [events] and [groups] the events and private groups.
+/// [events] and [groups] the events and private groups, [moderation] the
+/// reports, [push] the phone's push notifications (none by default, as
+/// without Firebase) and [pushTokens] the devices registered for them.
 Future<void> pumpEvasionApp(
   WidgetTester tester, {
   AuthRepository? authRepository,
@@ -61,6 +68,8 @@ Future<void> pumpEvasionApp(
   FakeEventsRepository? events,
   FakeGroupsRepository? groups,
   FakeModerationRepository? moderation,
+  FakePushMessaging? push,
+  FakePushTokensRepository? pushTokens,
 }) async {
   final store = profiles ?? FakeProfileStore(completeProfile(testUser.id));
   await tester.pumpWidget(
@@ -106,6 +115,11 @@ Future<void> pumpEvasionApp(
         moderationRepositoryProvider.overrideWithValue(
           moderation ?? FakeModerationRepository(),
         ),
+        pushMessagingProvider.overrideWithValue(push),
+        pushTokensRepositoryProvider.overrideWithValue(
+          pushTokens ?? FakePushTokensRepository(),
+        ),
+        ...appOverrides,
         // The camera cannot run in widget tests either.
         scannerViewBuilderProvider.overrideWithValue(
           (scanner ?? FakeScannerView()).builder,
