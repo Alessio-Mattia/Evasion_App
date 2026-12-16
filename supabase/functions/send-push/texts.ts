@@ -84,6 +84,9 @@ function notificationText(kind: string, name: string | null): string | null {
       return `${name ?? "Un ami"} t'invite dans ce groupe.`;
     case "group_handed_over":
       return "Tu es maintenant l'admin de ce groupe.";
+    case "post_taken_down":
+      // Not why, as for an event.
+      return "Un de tes posts a été supprimé.";
     default:
       return null;
   }
