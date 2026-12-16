@@ -39,3 +39,22 @@ jobs:
           supabase start
           -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: supabase test db
+
+  # Types of every Edge Function, and the tests of those that have some
+  # (*_test.ts). Each function has its own deno.json, hence the loop. Nothing
+  # is called: no secret is needed.
+  functions-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          # The Deno version of Supabase's edge runtime.
+          deno-version: 2.1.4
+      - run: |
+          for config in supabase/functions/*/deno.json; do
+            cd "$GITHUB_WORKSPACE/$(dirname "$config")"
+            echo "== $(basename "$PWD")"
+            deno check --no-lock ./*.ts
+            deno test --no-lock --permit-no-files
+          done
