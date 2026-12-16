@@ -14,7 +14,11 @@ part 'push_registration.g.dart';
 @Riverpod(keepAlive: true)
 class PushRegistration extends _$PushRegistration {
   StreamSubscription<String>? _renewals;
-  bool _started = false;
+
+  /// The user this device is registered for, or being registered for. A
+  /// session can end without [stop] (account deleted, session ended by the
+  /// server): the next account to sign in then starts again.
+  String? _userId;
 
   /// The token last registered.
   String? _token;
@@ -25,27 +29,29 @@ class PushRegistration extends _$PushRegistration {
   }
 
   /// Asks to allow notifications, the first time, then registers this
-  /// device: at each launch, so that the server keeps it, and again each
-  /// time its token is renewed. Does nothing without Firebase, once
-  /// started, or when notifications are refused.
-  Future<void> start() async {
+  /// device for [userId]: at each launch, so that the server keeps it, and
+  /// again each time its token is renewed. Does nothing without Firebase,
+  /// when already started for [userId], or when notifications are refused.
+  Future<void> start(String userId) async {
     final messaging = ref.read(pushMessagingProvider);
-    if (messaging == null || _started) return;
-    _started = true;
+    if (messaging == null || _userId == userId) return;
+    _userId = userId;
+    unawaited(_renewals?.cancel());
+    _renewals = null;
     final allowed = await messaging.requestPermission();
-    if (!allowed || !_started) return;
+    if (!allowed || _userId != userId) return;
     _renewals = messaging.tokenRefreshes.listen(
       (token) => unawaited(_register(token)),
     );
     final token = await messaging.token();
-    if (token != null && _started) await _register(token);
+    if (token != null && _userId == userId) await _register(token);
   }
 
   /// Unregisters this device: before signing out, while the user still is,
   /// so that the next person on the phone does not receive their
   /// notifications. Never throws.
   Future<void> stop() async {
-    _started = false;
+    _userId = null;
     unawaited(_renewals?.cancel());
     _renewals = null;
     // Registered at an earlier launch, if not at this one.

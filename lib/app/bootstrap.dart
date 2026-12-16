@@ -31,19 +31,17 @@ Future<void> bootstrap(AppEnvironment environment) async {
     publishableKey: supabaseConfig.publishableKey,
   );
 
-  // Only for the push notifications, when the environment has Firebase.
-  final firebaseOptions = FirebaseConfig.fromEnvironment().optionsFor(
-    defaultTargetPlatform,
+  // Only for the push notifications, when the environment has Firebase: if
+  // it fails to start (a wrong value in env/*.json), the app runs without.
+  final hasPush = await _startFirebase(
+    FirebaseConfig.fromEnvironment().optionsFor(defaultTargetPlatform),
   );
-  if (firebaseOptions != null) {
-    await Firebase.initializeApp(options: firebaseOptions);
-  }
 
   runApp(
     ProviderScope(
       overrides: [
         appEnvironmentProvider.overrideWithValue(environment),
-        if (firebaseOptions != null)
+        if (hasPush)
           pushMessagingProvider.overrideWithValue(
             FirebasePushMessaging(FirebaseMessaging.instance),
           ),
@@ -52,4 +50,16 @@ Future<void> bootstrap(AppEnvironment environment) async {
       child: const EvasionApp(),
     ),
   );
+}
+
+/// Starts Firebase with [options]. Returns whether it runs.
+Future<bool> _startFirebase(FirebaseOptions? options) async {
+  if (options == null) return false;
+  try {
+    await Firebase.initializeApp(options: options);
+    return true;
+  } on Exception catch (error) {
+    debugPrint('Firebase did not start, no push notifications: $error');
+    return false;
+  }
 }

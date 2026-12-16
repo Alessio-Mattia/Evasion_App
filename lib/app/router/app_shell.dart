@@ -40,8 +40,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   void initState() {
     super.initState();
     // The tabs show once signed in with a complete profile: the moment to
-    // ask for notifications and register this device.
-    unawaited(ref.read(pushRegistrationProvider.notifier).start());
+    // ask for notifications and register this device, for whoever is signed
+    // in.
+    ref.listenManual(currentUserProvider, (_, user) {
+      if (user == null) return;
+      unawaited(ref.read(pushRegistrationProvider.notifier).start(user.id));
+    }, fireImmediately: true);
   }
 
   void _selectTab(int index) {

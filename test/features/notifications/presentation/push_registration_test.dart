@@ -32,7 +32,7 @@ void main() {
   }
 
   test('once allowed, this device is registered', () async {
-    await registration(messaging: push).start();
+    await registration(messaging: push).start('alex');
 
     expect(push.permissionRequests, 1);
     expect(devices.devices, {'token-1': PushPlatform.android});
@@ -41,13 +41,13 @@ void main() {
   test('refused, nothing is registered', () async {
     push.allowed = false;
 
-    await registration(messaging: push).start();
+    await registration(messaging: push).start('alex');
 
     expect(devices.devices, isEmpty);
   });
 
   test('without Firebase, nothing happens', () async {
-    await registration().start();
+    await registration().start('alex');
 
     expect(devices.devices, isEmpty);
   });
@@ -55,7 +55,7 @@ void main() {
   test('without a token, nothing is registered', () async {
     push.currentToken = null;
 
-    await registration(messaging: push).start();
+    await registration(messaging: push).start('alex');
 
     expect(devices.devices, isEmpty);
   });
@@ -63,15 +63,15 @@ void main() {
   test('started twice, the user is asked once', () async {
     final pushes = registration(messaging: push);
 
-    await pushes.start();
-    await pushes.start();
+    await pushes.start('alex');
+    await pushes.start('alex');
 
     expect(push.permissionRequests, 1);
     expect(devices.registrations['token-1'], 1);
   });
 
   test('a renewed token is registered too', () async {
-    await registration(messaging: push).start();
+    await registration(messaging: push).start('alex');
 
     push.renew('token-2');
     await pumpEventQueue();
@@ -82,14 +82,14 @@ void main() {
   test('a registration that fails is not thrown', () async {
     devices.failure = const NetworkFailure();
 
-    await registration(messaging: push).start();
+    await registration(messaging: push).start('alex');
 
     expect(devices.devices, isEmpty);
   });
 
   test('stopping unregisters the device, and stops the renewals', () async {
     final pushes = registration(messaging: push);
-    await pushes.start();
+    await pushes.start('alex');
 
     await pushes.stop();
     push.renew('token-2');
@@ -104,7 +104,7 @@ void main() {
       devices.devices['token-1'] = PushPlatform.android;
       push.allowed = false;
       final pushes = registration(messaging: push);
-      await pushes.start();
+      await pushes.start('alex');
 
       await pushes.stop();
 
@@ -114,18 +114,43 @@ void main() {
 
   test('stopping offline does not throw', () async {
     final pushes = registration(messaging: push);
-    await pushes.start();
+    await pushes.start('alex');
     devices.failure = const NetworkFailure();
 
     await expectLater(pushes.stop(), completes);
   });
 
+  test(
+    'a session ended without stopping, the next account registers',
+    () async {
+      // The account was deleted, or the server ended the session: no stop.
+      final pushes = registration(messaging: push);
+      await pushes.start('alex');
+
+      await pushes.start('sam');
+
+      expect(push.permissionRequests, 2);
+      expect(devices.registrations['token-1'], 2);
+    },
+  );
+
+  test('the renewals of the previous account stop', () async {
+    final pushes = registration(messaging: push);
+    await pushes.start('alex');
+    await pushes.start('sam');
+
+    push.renew('token-2');
+    await pumpEventQueue();
+
+    expect(devices.registrations['token-2'], 1);
+  });
+
   test('after stopping, the next account registers again', () async {
     final pushes = registration(messaging: push);
-    await pushes.start();
+    await pushes.start('alex');
     await pushes.stop();
 
-    await pushes.start();
+    await pushes.start('alex');
 
     expect(devices.devices, {'token-1': PushPlatform.android});
   });

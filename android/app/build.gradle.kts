@@ -1,8 +1,34 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The values of --dart-define-from-file (env/<environment>.json), which
+// Flutter passes to Gradle as base64-encoded KEY=VALUE entries.
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.mapNotNull { entry ->
+            val pair = String(Base64.getDecoder().decode(entry))
+                .split("=", limit = 2)
+            if (pair.size == 2) pair[0] to pair[1] else null
+        }
+        ?.toMap()
+        ?: emptyMap()
+
+// The string resources Firebase reads when the app process starts, as
+// google-services.json would give them: Firebase is then ready even when a
+// push wakes the closed app, before any Dart code runs. Without these
+// values (tests, local stack without Firebase), nothing is added.
+val firebaseResources = mapOf(
+    "google_app_id" to "FIREBASE_ANDROID_APP_ID",
+    "google_api_key" to "FIREBASE_ANDROID_API_KEY",
+    "gcm_defaultSenderId" to "FIREBASE_MESSAGING_SENDER_ID",
+    "project_id" to "FIREBASE_PROJECT_ID",
+)
 
 android {
     namespace = "ch.mattia.evasion"
@@ -26,6 +52,12 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        for ((resource, key) in firebaseResources) {
+            dartDefines[key]?.takeIf { it.isNotEmpty() }?.let {
+                resValue("string", resource, it)
+            }
+        }
     }
 
     // Disabled by default since AGP 9; the flavors use resValue for the app name.
