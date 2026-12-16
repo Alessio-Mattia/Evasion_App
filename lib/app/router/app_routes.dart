@@ -46,6 +46,10 @@ abstract final class AppRoutes {
   /// Picking the place of a new post on the map, given the place chosen
   /// before as `extra`. Pops the place chosen.
   static const String choosePlace = '/new-post/place';
+
+  /// Choosing the friends who can see a new post, given those chosen
+  /// before as `extra`. Pops the ids of those chosen.
+  static const String chooseAudience = '/new-post/audience';
   static const String profile = '/profile';
   static const String settings = '/profile/settings';
   static const String deleteAccount = '/profile/settings/delete-account';

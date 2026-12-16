@@ -15,6 +15,7 @@ import 'package:evasion/features/chat/presentation/conversation/conversation_scr
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/chat/presentation/messaging_screen.dart';
 import 'package:evasion/features/connections/presentation/connect/connect_screen.dart';
+import 'package:evasion/features/connections/presentation/friends/friends_picker_screen.dart';
 import 'package:evasion/features/connections/presentation/friends/friends_screen.dart';
 import 'package:evasion/features/encounters/presentation/crossing_note.dart';
 import 'package:evasion/features/encounters/presentation/crossings_screen.dart';
@@ -93,6 +94,13 @@ GoRouter appRouter(Ref ref) {
             path: 'place',
             builder: (context, state) =>
                 PlacePickerScreen(initialPlace: state.extra as GeoPoint?),
+          ),
+          GoRoute(
+            path: 'audience',
+            builder: (context, state) => FriendsPickerScreen(
+              initialIds: state.extra as List<String>? ?? const [],
+              onConnect: () => context.push(AppRoutes.connect),
+            ),
           ),
         ],
       ),

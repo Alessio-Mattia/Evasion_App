@@ -127,46 +127,6 @@ class PostPlaceSection extends StatelessWidget {
   }
 }
 
-/// Who sees the post: everyone, until friends exist.
-class PostAudienceSection extends StatelessWidget {
-  const PostAudienceSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return PostFormSection(
-      title: l10n.createPostAudienceTitle,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (audience, label) in [
-              (PostAudience.everyone, l10n.postAudienceEveryone),
-              (PostAudience.friends, l10n.postAudienceFriends),
-              (PostAudience.selected, l10n.postAudienceSelected),
-            ])
-              ChoiceChip(
-                label: Text(label),
-                selected: audience == PostAudience.everyone,
-                // Friends do not exist yet: a post for friends would be seen
-                // by nobody.
-                onSelected: audience == PostAudience.everyone ? (_) {} : null,
-              ),
-          ],
-        ),
-        Text(
-          l10n.createPostFriendsSoon,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// How long the post stays on the map.
 class PostLifetimeSection extends StatelessWidget {
   const PostLifetimeSection({

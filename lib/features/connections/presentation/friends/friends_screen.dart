@@ -4,6 +4,7 @@ import 'package:evasion/core/widgets/failure_snack_bar.dart';
 import 'package:evasion/features/connections/domain/friend.dart';
 import 'package:evasion/features/connections/presentation/friends/friend_tile.dart';
 import 'package:evasion/features/connections/presentation/friends/friends_controller.dart';
+import 'package:evasion/features/connections/presentation/friends/friends_message.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,7 +92,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
       ),
       body: switch (ref.watch(friendsControllerProvider)) {
         AsyncValue(:final value?) => _list(value),
-        AsyncValue(:final error?) => _Message(
+        AsyncValue(:final error?) => FriendsMessage(
           text: failureMessage(context, error),
           action: FilledButton(
             onPressed: () => ref.invalidate(friendsControllerProvider),
@@ -106,7 +107,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
   Widget _list(List<Friend> friends) {
     final l10n = AppLocalizations.of(context);
     if (friends.isEmpty) {
-      return _Message(
+      return FriendsMessage(
         text: l10n.friendsEmpty,
         action: FilledButton.icon(
           onPressed: widget.onConnect,
@@ -120,7 +121,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
         if (matchesSearch(friend.displayName, _query)) friend,
     ];
     if (shown.isEmpty) {
-      return _Message(text: l10n.friendsNoMatch(_query.trim()));
+      return FriendsMessage(text: l10n.friendsNoMatch(_query.trim()));
     }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -134,38 +135,6 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
           onRemove: () => _remove(friend),
         );
       },
-    );
-  }
-}
-
-/// In place of the list: why it is empty, and what to do.
-class _Message extends StatelessWidget {
-  const _Message({required this.text, this.action});
-
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 20,
-          children: [
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            ?action,
-          ],
-        ),
-      ),
     );
   }
 }
