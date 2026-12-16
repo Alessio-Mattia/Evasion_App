@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(31);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice organizes a picnic, open, and a dinner on request. Bob blocked Eve.
@@ -242,6 +242,21 @@ select is(
 );
 
 select private.lift_suspension(pg_temp.user_id('eve'));
+
+select pg_temp.try('bob', format('select public.report_content(%L, %L, %L)',
+  'message', (
+    select id from public.messages
+    where conversation_id = pg_temp.chat('picnic')
+      and sender_id = pg_temp.user_id('eve')
+    order by created_at desc limit 1
+  ), 'spam'));
+select is(
+  pg_temp.value_as('bob', $q$select format('%s, %s unread',
+      last_message_body, unread_count)
+    from public.my_conversations()$q$),
+  'Salut, 0 unread',
+  'nor does a message the user reported, in the preview either'
+);
 
 -- Leaving -------------------------------------------------------------------------
 
