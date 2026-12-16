@@ -38,6 +38,19 @@ Deno.test("someone not named stays unnamed, even in the data", () => {
   assertEquals(push.data.other_user_id, undefined);
 });
 
+Deno.test("an event taken down does not say why", () => {
+  const push = notificationPush({
+    ...notification,
+    kind: "event_taken_down",
+    other_user_id: null,
+    other_name: null,
+    group_title: "Dîner",
+  }, "n1")!;
+  assertEquals(push.title, "Dîner");
+  assertEquals(push.body, "Ton événement a été supprimé.");
+  assertEquals(push.data, { type: "event_taken_down", notification_id: "n1" });
+});
+
 Deno.test("a kind unknown to this function is not pushed", () => {
   assertEquals(notificationPush({ ...notification, kind: "new" }, "n1"), null);
 });

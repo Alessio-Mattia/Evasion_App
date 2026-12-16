@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(31);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice and Bob are friends. Bob posts a sunset for everyone, a party for
@@ -271,6 +271,18 @@ select is(
   pg_temp.try('bob', 'select hidden_at from public.posts'),
   'error 42501',
   'nobody reads from the app whether a post is hidden'
+);
+
+-- Opened again after a review: its reports no longer count.
+update public.posts set hidden_at = null
+where id = pg_temp.kept('street');
+update public.reports set status = 'dismissed'
+where target_id = pg_temp.kept('street');
+select pg_temp.report('dave', 'post', 'street');
+select ok(
+  (select hidden_at is null from public.posts
+   where id = pg_temp.kept('street')),
+  'one more report does not hide a post already reviewed'
 );
 
 -- Limits ----------------------------------------------------------------------

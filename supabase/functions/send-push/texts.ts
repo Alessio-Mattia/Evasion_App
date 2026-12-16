@@ -75,6 +75,9 @@ function notificationText(kind: string, name: string | null): string | null {
       return "L'événement a changé : vérifie le lieu et l'horaire.";
     case "event_cancelled":
       return "L'événement est annulé.";
+    case "event_taken_down":
+      // Not why: a lock screen can be read by others. The app says it.
+      return "Ton événement a été supprimé.";
     case "event_handed_over":
       return "Tu organises maintenant cet événement.";
     case "group_invited":

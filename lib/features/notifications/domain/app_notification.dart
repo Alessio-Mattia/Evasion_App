@@ -33,6 +33,11 @@ enum NotificationKind {
   /// Without a person.
   eventHandedOver('event_handed_over'),
 
+  /// The user's event was deleted after a review of its reports:
+  /// [AppNotification.removalReason] says why, and only its title remains.
+  /// Without a person. The others only get [eventCancelled].
+  eventTakenDown('event_taken_down'),
+
   /// [AppNotification.userId], the admin, invited the user to a private
   /// group: answer with `GroupsRepository.respondToInvitation`.
   groupInvited('group_invited'),
@@ -68,6 +73,37 @@ enum NotificationKind {
   }
 }
 
+/// Why an event of the user was taken down after a review.
+enum RemovalReason {
+  /// Sexual, violent or shocking content.
+  inappropriate('inappropriate'),
+
+  /// Sexism, racism, homophobia and the like.
+  discrimination('discrimination'),
+
+  /// Harassment or threats.
+  harassment('harassment'),
+
+  /// It puts people in danger.
+  dangerous('dangerous'),
+
+  /// Spam or a scam.
+  spam('spam'),
+
+  /// Anything else against the rules of the app.
+  rules('rules');
+
+  const RemovalReason(this.code);
+
+  /// Value in the database.
+  final String code;
+
+  /// The reason of [code]: [rules], the general one, for a code added after
+  /// this version of the app.
+  static RemovalReason fromCode(String code) =>
+      values.firstWhere((reason) => reason.code == code, orElse: () => rules);
+}
+
 /// Something that happened to the signed-in user, kept by the server: a
 /// match notification stays even if the match is cancelled.
 @freezed
@@ -97,6 +133,9 @@ abstract class AppNotification with _$AppNotification {
 
     /// The title of the event or group concerned, kept after it is deleted.
     String? groupTitle,
+
+    /// Only for [NotificationKind.eventTakenDown].
+    RemovalReason? removalReason,
   }) = _AppNotification;
 }
 
@@ -112,6 +151,7 @@ AppNotification? notificationFromRow(Map<String, dynamic> row) {
     return null;
   }
   final readAt = row['read_at'];
+  final reason = row['reason'];
   return AppNotification(
     id: row['id'] as String,
     kind: kind,
@@ -122,5 +162,6 @@ AppNotification? notificationFromRow(Map<String, dynamic> row) {
     readAt: readAt is String ? DateTime.parse(readAt) : null,
     groupId: row['group_id'] as String?,
     groupTitle: row['group_title'] as String?,
+    removalReason: reason is String ? RemovalReason.fromCode(reason) : null,
   );
 }

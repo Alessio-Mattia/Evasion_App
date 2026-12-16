@@ -60,6 +60,7 @@ void main() {
       'event_removed',
       'event_blocked_member_joined',
       'event_handed_over',
+      'event_taken_down',
     ]) {
       expect(NotificationKind.fromCode(code)?.code, code);
       expect(NotificationKind.fromCode(code)!.isAboutEvent, isTrue);
@@ -112,6 +113,31 @@ void main() {
     expect(notification.kind, NotificationKind.eventBlockedMemberJoined);
     expect((notification.userId, notification.displayName), (null, null));
     expect(notification.groupTitle, 'Pique-nique');
+  });
+
+  test('reads why an event was taken down', () {
+    AppNotification takenDown(String reason) => notificationFromRow(
+      row({
+        'kind': 'event_taken_down',
+        'user_id': null,
+        'display_name': null,
+        'avatar_path': null,
+        'group_title': 'Dîner',
+        'reason': reason,
+      }),
+    )!;
+
+    final notification = takenDown('discrimination');
+    expect(notification.kind, NotificationKind.eventTakenDown);
+    expect(notification.groupTitle, 'Dîner');
+    expect(notification.removalReason, RemovalReason.discrimination);
+
+    for (final reason in RemovalReason.values) {
+      expect(takenDown(reason.code).removalReason, reason);
+    }
+    // Added to the server after this version of the app.
+    expect(takenDown('new').removalReason, RemovalReason.rules);
+    expect(notificationFromRow(row())!.removalReason, isNull);
   });
 
   test('skips a match without a person', () {
