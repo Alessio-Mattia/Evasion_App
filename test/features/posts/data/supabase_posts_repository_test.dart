@@ -224,6 +224,25 @@ void main() {
       );
     });
 
+    test('a list naming someone no longer a friend is refused', () async {
+      answer = (_) => (
+        status: 403,
+        body: {
+          'code': '42501',
+          'message': 'a selected audience can only list friends',
+        },
+      );
+
+      await expectLater(
+        repository.updatePost(
+          'post-1',
+          audience: PostAudience.selected,
+          audienceIds: ['f1'],
+        ),
+        throwsA(isA<PermissionDeniedFailure>()),
+      );
+    });
+
     test('refuses an invalid lifetime without calling the server', () async {
       await expectLater(
         repository.updatePost('post-1', lifetime: const Duration(days: 31)),
