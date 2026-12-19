@@ -75,6 +75,15 @@ class FakeMessagesRepository implements MessagesRepository {
     String body,
   ) => _add(conversationId, senderId, body);
 
+  /// Deletes [messageId] as its sender would, whoever it is, and sends the
+  /// change to the live streams.
+  void deleteAsSender(String messageId) {
+    final index = messages.indexWhere((message) => message.id == messageId);
+    final deleted = messages[index].copyWith(body: null);
+    messages[index] = deleted;
+    _events.add(MessageReceived(deleted));
+  }
+
   /// Reports a cut of the live connection to the streams.
   void cutLiveConnection() => _events.addError(const NetworkFailure());
 

@@ -117,6 +117,40 @@ void main() {
     expect(bodies(), ['Salut !']);
   });
 
+  chatTest('a reported message stays hidden when the conversation reloads', (
+    tester,
+  ) async {
+    final rude = messages.receive('noe', 'Message méchant');
+    messages.receive('noe', 'Salut !');
+    await open();
+    await container.read(provider().notifier).hide(rude.id);
+
+    // A page loaded again still has it, as a load sent before the report
+    // reached the server would: the fake repository never filters it out.
+    messages
+      ..cutLiveConnection()
+      ..reconnect();
+    await tester.pump();
+
+    expect(bodies(), ['Salut !']);
+  });
+
+  chatTest('a reported message stays hidden when it changes live', (
+    tester,
+  ) async {
+    final rude = messages.receive('noe', 'Message méchant');
+    await open();
+    await container.read(provider().notifier).hide(rude.id);
+
+    messages
+      ..receive('noe', 'Salut !')
+      // Its author deletes it afterwards: the change comes live.
+      ..deleteAsSender(rude.id);
+    await tester.pump();
+
+    expect(bodies(), ['Salut !']);
+  });
+
   chatTest('a message sent shows at once', (tester) async {
     await open();
 
