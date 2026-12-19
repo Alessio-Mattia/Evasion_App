@@ -51,7 +51,12 @@ enum NotificationKind {
 
   /// The admin left: the user is the admin of the group from now on.
   /// Without a person.
-  groupHandedOver('group_handed_over');
+  groupHandedOver('group_handed_over'),
+
+  /// A post of the user was deleted after a review of its reports:
+  /// [AppNotification.removalReason] says why, and
+  /// [AppNotification.postCreatedAt] which one. Without a person.
+  postTakenDown('post_taken_down');
 
   /// Whether it is about an event, which keeps it even without a person.
   bool get isAboutEvent => code.startsWith('event_');
@@ -59,6 +64,9 @@ enum NotificationKind {
   /// Whether it is about a private group, which keeps it even without a
   /// person.
   bool get isAboutPrivateGroup => code.startsWith('group_');
+
+  /// Whether it is about a post of the user, which never has a person.
+  bool get isAboutPost => code.startsWith('post_');
 
   const NotificationKind(this.code);
 
@@ -73,7 +81,7 @@ enum NotificationKind {
   }
 }
 
-/// Why an event of the user was taken down after a review.
+/// Why an event or a post of the user was taken down after a review.
 enum RemovalReason {
   /// Sexual, violent or shocking content.
   inappropriate('inappropriate'),
@@ -134,8 +142,13 @@ abstract class AppNotification with _$AppNotification {
     /// The title of the event or group concerned, kept after it is deleted.
     String? groupTitle,
 
-    /// Only for [NotificationKind.eventTakenDown].
+    /// Only for [NotificationKind.eventTakenDown] and
+    /// [NotificationKind.postTakenDown].
     RemovalReason? removalReason,
+
+    /// When the post taken down was published. Only for
+    /// [NotificationKind.postTakenDown].
+    DateTime? postCreatedAt,
   }) = _AppNotification;
 }
 
@@ -147,11 +160,13 @@ AppNotification? notificationFromRow(Map<String, dynamic> row) {
   if (kind == null) return null;
   if (displayName is! String &&
       !kind.isAboutEvent &&
-      !kind.isAboutPrivateGroup) {
+      !kind.isAboutPrivateGroup &&
+      !kind.isAboutPost) {
     return null;
   }
   final readAt = row['read_at'];
   final reason = row['reason'];
+  final postCreatedAt = row['post_created_at'];
   return AppNotification(
     id: row['id'] as String,
     kind: kind,
@@ -163,5 +178,8 @@ AppNotification? notificationFromRow(Map<String, dynamic> row) {
     groupId: row['group_id'] as String?,
     groupTitle: row['group_title'] as String?,
     removalReason: reason is String ? RemovalReason.fromCode(reason) : null,
+    postCreatedAt: postCreatedAt is String
+        ? DateTime.parse(postCreatedAt)
+        : null,
   );
 }

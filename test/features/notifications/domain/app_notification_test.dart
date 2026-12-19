@@ -140,6 +140,25 @@ void main() {
     expect(notificationFromRow(row())!.removalReason, isNull);
   });
 
+  test('reads why a post was taken down, and which one', () {
+    final notification = notificationFromRow(
+      row({
+        'kind': 'post_taken_down',
+        'user_id': null,
+        'display_name': null,
+        'avatar_path': null,
+        'reason': 'spam',
+        'post_created_at': '2026-12-08T14:00:00+00:00',
+      }),
+    )!;
+
+    expect(notification.kind, NotificationKind.postTakenDown);
+    expect(notification.removalReason, RemovalReason.spam);
+    expect(notification.postCreatedAt, DateTime.utc(2026, 12, 8, 14));
+    expect(NotificationKind.postTakenDown.isAboutPost, isTrue);
+    expect(NotificationKind.eventTakenDown.isAboutPost, isFalse);
+  });
+
   test('skips a match without a person', () {
     expect(
       notificationFromRow(row({'user_id': null, 'display_name': null})),
