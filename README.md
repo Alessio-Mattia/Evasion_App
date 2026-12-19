@@ -229,6 +229,8 @@ Then fill in the publishable key printed by `supabase start`, and the API URL fo
 
 On a real phone, use a hosted Supabase project instead: create `env/dev.json` or `env/prod.json` the same way, with the URL `https://<ref>.supabase.co` and the project's publishable key.
 
+Push notifications need the `FIREBASE_*` values of the environment's Firebase project (Project settings → Your apps): `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, and for each platform its API key and app id (`FIREBASE_ANDROID_API_KEY`, `FIREBASE_ANDROID_APP_ID`, `FIREBASE_IOS_API_KEY`, `FIREBASE_IOS_APP_ID`). No `google-services.json` or `GoogleService-Info.plist` goes in the project: on Android, the build turns these values into the resources Firebase reads at startup. Without them, the app runs without push notifications.
+
 ### 5. Run the app
 
 The `--flavor` option is required: the build fails without it.
