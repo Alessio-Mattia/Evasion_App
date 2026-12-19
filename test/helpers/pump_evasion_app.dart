@@ -14,6 +14,7 @@ import 'package:evasion/features/connections/data/supabase_connections_repositor
 import 'package:evasion/features/encounters/data/supabase_encounters_repository.dart';
 import 'package:evasion/features/groups/data/supabase_events_repository.dart';
 import 'package:evasion/features/groups/data/supabase_groups_repository.dart';
+import 'package:evasion/features/moderation/data/supabase_blocks_repository.dart';
 import 'package:evasion/features/moderation/data/supabase_moderation_repository.dart';
 import 'package:evasion/features/notifications/data/supabase_push_tokens_repository.dart';
 import 'package:evasion/features/onboarding/data/supabase_onboarding_repository.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_blocks_repository.dart';
 import 'fake_connections_repository.dart';
 import 'fake_encounters_repository.dart';
 import 'fake_events_repository.dart';
@@ -49,7 +51,7 @@ import 'fake_storage_images.dart';
 /// the posts, [map] the native map, [connections] the friends and QR codes,
 /// [scanner] the camera reading them, [messages] the conversations, and
 /// [events] and [groups] the events and private groups, [moderation] the
-/// reports, [push] the phone's push notifications (none by default, as
+/// reports, [blocks] the people blocked, [push] the phone's push notifications (none by default, as
 /// without Firebase) and [pushTokens] the devices registered for them.
 Future<void> pumpEvasionApp(
   WidgetTester tester, {
@@ -68,6 +70,7 @@ Future<void> pumpEvasionApp(
   FakeEventsRepository? events,
   FakeGroupsRepository? groups,
   FakeModerationRepository? moderation,
+  FakeBlocksRepository? blocks,
   FakePushMessaging? push,
   FakePushTokensRepository? pushTokens,
 }) async {
@@ -114,6 +117,9 @@ Future<void> pumpEvasionApp(
         ),
         moderationRepositoryProvider.overrideWithValue(
           moderation ?? FakeModerationRepository(),
+        ),
+        blocksRepositoryProvider.overrideWithValue(
+          blocks ?? FakeBlocksRepository(me: testUser.id),
         ),
         pushMessagingProvider.overrideWithValue(push),
         pushTokensRepositoryProvider.overrideWithValue(
