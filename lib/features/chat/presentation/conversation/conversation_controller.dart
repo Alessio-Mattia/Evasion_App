@@ -48,6 +48,11 @@ class ConversationView {
 class ConversationController extends _$ConversationController {
   /// Live events that came before the first page: applied after it.
   final List<MessageEvent> _early = [];
+
+  /// The messages the user reported while the conversation is open. A load
+  /// or a live change may still bring one back, if it left before the
+  /// report reached the server: they stay out until the screen closes.
+  final Set<String> _hidden = {};
   bool _loaded = false;
   Timer? _readTimer;
 
@@ -81,7 +86,7 @@ class ConversationController extends _$ConversationController {
     _loaded = true;
     _markAsReadSoon();
     return ConversationView(
-      messages: messages,
+      messages: _visible(messages),
       hasOlder: latest.length >= BusinessRules.messagesPageSize,
     );
   }
@@ -142,14 +147,9 @@ class ConversationController extends _$ConversationController {
   /// as the server already does for every later load. The list of
   /// conversations reloads too, in case it was the last message.
   Future<void> hide(String messageId) async {
-    _update(
-      (current) => current.copyWith(
-        messages: [
-          for (final message in current.messages)
-            if (message.id != messageId) message,
-        ],
-      ),
-    );
+    _hidden.add(messageId);
+    // Filtered out by _update.
+    _update((current) => current);
     await ref.read(conversationsControllerProvider(userId).notifier).refresh();
   }
 
@@ -226,6 +226,13 @@ class ConversationController extends _$ConversationController {
   void _update(ConversationView Function(ConversationView current) change) {
     final current = state.value;
     if (current == null || !ref.mounted) return;
-    state = AsyncData(change(current));
+    final changed = change(current);
+    state = AsyncData(changed.copyWith(messages: _visible(changed.messages)));
   }
+
+  /// [messages] without those the user reported.
+  List<Message> _visible(List<Message> messages) => [
+    for (final message in messages)
+      if (!_hidden.contains(message.id)) message,
+  ];
 }
