@@ -14,12 +14,17 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({
     required this.signOutButton,
     required this.deleteAccountButton,
+    required this.blockedPeopleButton,
     super.key,
   });
 
   /// Provided by the router, so that this feature does not depend on auth.
   final Widget signOutButton;
   final Widget deleteAccountButton;
+
+  /// Provided by the router, so that this feature does not depend on
+  /// moderation.
+  final Widget blockedPeopleButton;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +45,11 @@ class SettingsScreen extends ConsumerWidget {
             const Divider(),
             SettingsSection(
               title: l10n.settingsAccountTitle,
-              children: [signOutButton, deleteAccountButton],
+              children: [
+                blockedPeopleButton,
+                signOutButton,
+                deleteAccountButton,
+              ],
             ),
           ],
         ),

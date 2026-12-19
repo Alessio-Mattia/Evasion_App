@@ -7,7 +7,7 @@ import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum _ProfileAction { report }
+enum _ProfileAction { report, block }
 
 /// The profile of someone else, read only: the carousel, how the user met
 /// them, then the bio.
@@ -17,6 +17,7 @@ class OtherProfileScreen extends ConsumerWidget {
     this.meetingNote,
     this.showBackButton = true,
     this.onReport,
+    this.onBlock,
     super.key,
   });
 
@@ -34,6 +35,10 @@ class OtherProfileScreen extends ConsumerWidget {
   /// moderation: reports the person. Their profile stays.
   final VoidCallback? onReport;
 
+  /// Provided by the router, as [onReport]: blocks the person, named as
+  /// given, once the user confirms, then leaves the profile.
+  final void Function(String name)? onBlock;
+
   Future<void> _reload(WidgetRef ref) async {
     ref
       ..invalidate(publicProfileProvider(userId))
@@ -49,21 +54,32 @@ class OtherProfileScreen extends ConsumerWidget {
 
     final profile = ref.watch(publicProfileProvider(userId));
     final onReport = this.onReport;
+    final onBlock = this.onBlock;
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: showBackButton,
         actions: [
-          if (onReport != null && profile.hasValue)
+          if (profile.value case final value?
+              when onReport != null || onBlock != null)
             PopupMenuButton<_ProfileAction>(
               tooltip: l10n.profileMenu,
-              onSelected: (_) => onReport(),
+              onSelected: (action) => switch (action) {
+                _ProfileAction.report => onReport?.call(),
+                _ProfileAction.block => onBlock?.call(value.displayName),
+              },
               itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: _ProfileAction.report,
-                  child: Text(l10n.reportAction),
-                ),
+                if (onReport != null)
+                  PopupMenuItem(
+                    value: _ProfileAction.report,
+                    child: Text(l10n.reportAction),
+                  ),
+                if (onBlock != null)
+                  PopupMenuItem(
+                    value: _ProfileAction.block,
+                    child: Text(l10n.blockAction),
+                  ),
               ],
             ),
         ],
