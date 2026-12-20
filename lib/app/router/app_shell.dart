@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:evasion/app/router/app_routes.dart';
+import 'package:evasion/app/router/push_route.dart';
 import 'package:evasion/core/models/location_mode.dart';
+import 'package:evasion/core/push/push_messaging.dart';
 import 'package:evasion/features/auth/presentation/current_user.dart';
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/encounters/presentation/location_reporting.dart';
@@ -14,7 +16,8 @@ import 'package:go_router/go_router.dart';
 
 /// The tabs. While they show, the position is sent for crossings if the user
 /// is visible: this joins the settings and the encounters, which do not know
-/// each other. Showing them registers this device for push notifications.
+/// each other. Showing them registers this device for push notifications,
+/// and a notification tapped opens its page.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({
     required this.navigationShell,
@@ -46,6 +49,32 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (user == null) return;
       unawaited(ref.read(pushRegistrationProvider.notifier).start(user.id));
     }, fireImmediately: true);
+    _followTaps();
+  }
+
+  StreamSubscription<Map<String, String>>? _taps;
+
+  /// Opens the page of each notification the user taps: the one that
+  /// launched the app, then those tapped while it runs. Only while the tabs
+  /// show, so once signed in; signed out, a tap only opens the app.
+  void _followTaps() {
+    final messaging = ref.read(pushMessagingProvider);
+    if (messaging == null) return;
+    _taps = messaging.taps.listen(_open);
+    unawaited(() async {
+      if (await messaging.launchTap() case final data?) _open(data);
+    }());
+  }
+
+  void _open(Map<String, String> data) {
+    final route = routeForPush(data);
+    if (route != null && mounted) context.go(route);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_taps?.cancel());
+    super.dispose();
   }
 
   void _selectTab(int index) {

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:evasion/core/push/push_messaging.dart';
 
 /// The phone's push notifications, for tests: the user's answer, the token,
-/// and its renewals on demand.
+/// its renewals, and the notifications tapped, on demand.
 class FakePushMessaging implements PushMessaging {
   FakePushMessaging({this.allowed = true, this.currentToken = 'token-1'});
 
@@ -17,6 +17,16 @@ class FakePushMessaging implements PushMessaging {
   int permissionRequests = 0;
 
   final _renewals = StreamController<String>.broadcast();
+  final _taps = StreamController<Map<String, String>>.broadcast();
+
+  /// The data of the notification that launched the app, given once.
+  Map<String, String>? _launch;
+
+  /// Launches the app from a notification holding [data].
+  void launchedFrom(Map<String, String> data) => _launch = data;
+
+  /// Taps a notification holding [data] while the app runs.
+  void tap(Map<String, String> data) => _taps.add(data);
 
   /// Renews the token, as Firebase does from time to time.
   void renew(String token) {
@@ -35,4 +45,14 @@ class FakePushMessaging implements PushMessaging {
 
   @override
   Stream<String> get tokenRefreshes => _renewals.stream;
+
+  @override
+  Future<Map<String, String>?> launchTap() async {
+    final launch = _launch;
+    _launch = null;
+    return launch;
+  }
+
+  @override
+  Stream<Map<String, String>> get taps => _taps.stream;
 }
