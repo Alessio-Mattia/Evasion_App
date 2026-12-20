@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(44);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice and Bob are friends. Bob posts a sunset for everyone, a party for
@@ -273,16 +273,36 @@ select is(
   'nobody reads from the app whether a post is hidden'
 );
 
--- Opened again after a review: its reports no longer count.
-update public.posts set hidden_at = null
-where id = pg_temp.kept('street');
-update public.reports set status = 'dismissed'
-where target_id = pg_temp.kept('street');
+-- Opened again after a review -------------------------------------------------
+
+select private.reopen_post(pg_temp.kept('street'));
+
+select ok(
+  pg_temp.sees_post('dave', 'street'),
+  'a post opened again is back'
+);
+select ok(
+  not pg_temp.sees_post('eve', 'street'),
+  'though not for whoever reported it'
+);
+select is(
+  pg_temp.count_as('bob', 'select 1 from public.my_notifications()'),
+  0,
+  'its author was never told anything'
+);
+select is(
+  (select string_agg(distinct status::text, ', ') from public.reports
+   where target_id = pg_temp.kept('street') and reviewed_at is not null),
+  'dismissed',
+  'its reports are dismissed'
+);
+
 select pg_temp.report('dave', 'post', 'street');
+
 select ok(
   (select hidden_at is null from public.posts
    where id = pg_temp.kept('street')),
-  'one more report does not hide a post already reviewed'
+  'one more report does not hide it again'
 );
 
 -- Limits ----------------------------------------------------------------------
@@ -349,6 +369,66 @@ select is(
   (select schedule from cron.job where jobname = 'purge-old-reports'),
   '30 3 * * *',
   'the purge runs every day'
+);
+
+-- Taken down after a review ---------------------------------------------------
+
+insert into public.pins (user_id, post_id)
+values (pg_temp.user_id('frank'), pg_temp.kept('street'));
+
+select private.take_down_post(pg_temp.kept('street'), 'discrimination');
+
+select is(
+  (select count(*)::int from public.posts where id = pg_temp.kept('street')),
+  0,
+  'a post taken down is deleted'
+);
+select is(
+  pg_temp.count_as('bob',
+    $$select 1 from public.my_notifications()
+      where kind = 'post_taken_down' and reason = 'discrimination'
+        and post_created_at = now() and group_title is null$$),
+  1,
+  'its author is told why, and which one'
+);
+select is(
+  pg_temp.count_as('frank', 'select 1 from public.my_notifications()'),
+  0,
+  'whoever pinned it is told nothing'
+);
+select is(
+  (select string_agg(distinct format('%s %s', person.name, report.status),
+     ', ') from public.reports as report
+   join people as person on person.id = report.reporter_id
+   where report.target_id = pg_temp.kept('street')
+     and person.name in ('dave', 'eve')),
+  'dave actioned, eve dismissed',
+  'only the reports still open are actioned'
+);
+select ok(
+  private.wants_push(pg_temp.user_id('bob'),
+    private.push_category('post_taken_down')),
+  'its author is pushed too'
+);
+
+select throws_ok(
+  format('select private.take_down_post(%L, %L)', pg_temp.kept('street'),
+    'spam'),
+  'P0002', null, 'a post already deleted cannot be taken down');
+select throws_ok(
+  format('select private.reopen_post(%L)', pg_temp.kept('street')),
+  'P0002', null, 'nor opened again');
+select is(
+  pg_temp.try('alice', format('select private.take_down_post(%L, %L)',
+    pg_temp.kept('party'), 'spam')),
+  'error 42501',
+  'the app cannot take a post down'
+);
+select is(
+  pg_temp.try('alice', format('select private.reopen_post(%L)',
+    pg_temp.kept('party'))),
+  'error 42501',
+  'nor open it again'
 );
 
 select * from finish();
