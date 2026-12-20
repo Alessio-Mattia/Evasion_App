@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(69);
+select plan(75);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice, Bob, Dave and Eve have complete profiles; Carol's is incomplete.
@@ -225,12 +225,42 @@ select throws_ok(
   pg_temp.post('a4.jpg', ', audience => ''selected'''),
   '23514', null, 'a selected audience needs a list'
 );
-select throws_ok(
-  pg_temp.post('a4.jpg', $$, audience => 'selected',
-    audience_ids => array['00000000-0000-0000-0000-000000000002']::uuid[]$$),
-  '42501', 'a selected audience can only list friends',
-  'a selected audience can only list friends, told apart from a bad request'
+-- Bob is not Alice's friend: the list keeps him, and nothing tells Alice.
+insert into post_ids
+select 'not_friend', public.create_post(
+  '00000000-0000-0000-0000-000000000001/a8.jpg', 46.5191, 6.5668,
+  audience => 'selected',
+  audience_ids => array[
+    '00000000-0000-0000-0000-000000000002',
+    '00000000-0000-0000-0000-000000000099'
+  ]::uuid[]
 );
+select is(
+  (select array_agg(user_id) from public.post_audience_members
+   where post_id = pg_temp.id('not_friend')),
+  array['00000000-0000-0000-0000-000000000002']::uuid[],
+  'a selected audience keeps someone who is not a friend, and drops an id with no account, without an error'
+);
+select is(
+  (select count(*)::int from public.posts_public
+   where id = pg_temp.id('not_friend')),
+  1,
+  'the author sees a post that no one listed can see'
+);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+
+select is(
+  (select count(*)::int from public.posts_public
+   where id = pg_temp.id('not_friend')),
+  0,
+  'someone listed who is not a friend does not see the post'
+);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+
+delete from public.posts where id = pg_temp.id('not_friend');
+
 select throws_ok(
   pg_temp.post('a4.jpg', $$, audience => 'selected',
     audience_ids => array[null]::uuid[]$$),
@@ -504,14 +534,47 @@ select throws_ok(
   ),
   '23514', null, 'switching to a selected audience needs a list'
 );
-select throws_ok(
+-- Dave is not Alice's friend, and Alice blocked him.
+select lives_ok(
   format(
     $$select public.update_post(%L, audience => 'selected',
       audience_ids => array['00000000-0000-0000-0000-000000000004']::uuid[])$$,
     pg_temp.id('selected')
   ),
-  '42501', null, 'nor lists someone who is not a friend'
+  'a new list can name someone who is not a friend, without an error'
 );
+select is(
+  (select array_agg(user_id) from public.post_audience_members
+   where post_id = pg_temp.id('selected')),
+  array['00000000-0000-0000-0000-000000000004']::uuid[],
+  'the author reads back the list as they chose it'
+);
+select is(
+  (select count(*)::int from public.posts_public
+   where id = pg_temp.id('selected')),
+  1,
+  'when no one listed is still a friend, the author still sees the post'
+);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+
+select is(
+  (select count(*)::int from public.posts_public
+   where id = pg_temp.id('selected')),
+  0,
+  'someone blocked does not see the post, though listed'
+);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+
+select is(
+  (select count(*)::int from public.posts_public
+   where id = pg_temp.id('selected')),
+  0,
+  'nor does a friend who is no longer listed'
+);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 
 select lives_ok(
   format(
