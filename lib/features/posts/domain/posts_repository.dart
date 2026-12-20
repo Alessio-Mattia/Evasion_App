@@ -12,11 +12,13 @@ abstract interface class PostsRepository {
   /// [devicePosition] is the phone's position: the server only uses it to
   /// check that a chosen place is close enough, and does not keep it.
   ///
+  /// A selected audience may name people who are no longer friends: the
+  /// server keeps them in the list without telling, and they do not see the
+  /// post. If no one listed is still a friend, only the author sees it.
+  ///
   /// Fails with:
   /// - `InvalidInputFailure` if the draft is not valid (see
   ///   [PostDraft.problems]) or the place is too far;
-  /// - `PermissionDeniedFailure` if a selected audience lists someone who
-  ///   is no longer a friend: reload the friends and choose again;
   /// - `LimitReachedFailure` if the user already has the maximum of active
   ///   posts.
   Future<String> createPost(
@@ -30,9 +32,10 @@ abstract interface class PostsRepository {
   /// the friends of a selected audience. Nothing else can change: delete the
   /// post and post again.
   ///
+  /// The list of a selected audience is kept as in [createPost].
+  ///
   /// Fails with `NotFoundFailure` if the post is not the user's, or has
-  /// expired or been deleted, and with `PermissionDeniedFailure` if a
-  /// selected audience lists someone who is no longer a friend.
+  /// expired or been deleted.
   Future<void> updatePost(
     String postId, {
     PostAudience? audience,
