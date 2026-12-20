@@ -2,6 +2,7 @@ import 'package:evasion/app/router/access_redirect.dart';
 import 'package:evasion/app/router/access_status.dart';
 import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/app/router/app_shell.dart';
+import 'package:evasion/app/router/block_refresh.dart';
 import 'package:evasion/app/router/chat_members.dart';
 import 'package:evasion/app/router/other_profile_route.dart';
 import 'package:evasion/app/startup/startup_screen.dart';
@@ -21,6 +22,8 @@ import 'package:evasion/features/connections/presentation/friends/friends_screen
 import 'package:evasion/features/encounters/presentation/crossing_note.dart';
 import 'package:evasion/features/encounters/presentation/crossings_screen.dart';
 import 'package:evasion/features/moderation/domain/report.dart';
+import 'package:evasion/features/moderation/presentation/blocks/blocked_people_button.dart';
+import 'package:evasion/features/moderation/presentation/blocks/blocked_people_screen.dart';
 import 'package:evasion/features/moderation/presentation/report/report_sheet.dart';
 import 'package:evasion/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:evasion/features/posts/presentation/create_post/create_post_screen.dart';
@@ -152,7 +155,9 @@ GoRouter appRouter(Ref ref) {
                     path: 'profile/:${AppRoutes.userIdParameter}',
                     builder: (context, state) => otherProfileScreen(
                       context,
+                      ref,
                       state.pathParameters[AppRoutes.userIdParameter]!,
+                      afterBlock: AppRoutes.crossings,
                       meetingNote: switch (state.uri.queryParameters[AppRoutes
                           .crossingParameter]) {
                         final id? => CrossingNote(crossingId: id),
@@ -212,7 +217,9 @@ GoRouter appRouter(Ref ref) {
                         path: 'profile/:${AppRoutes.userIdParameter}',
                         builder: (context, state) => otherProfileScreen(
                           context,
+                          ref,
                           state.pathParameters[AppRoutes.userIdParameter]!,
+                          afterBlock: AppRoutes.friends,
                         ),
                       ),
                     ],
@@ -247,7 +254,10 @@ GoRouter appRouter(Ref ref) {
                         path: 'profile/:${AppRoutes.userIdParameter}',
                         builder: (context, state) => otherProfileScreen(
                           context,
+                          ref,
                           state.pathParameters[AppRoutes.userIdParameter]!,
+                          // The conversation is gone with the friendship.
+                          afterBlock: AppRoutes.messages,
                         ),
                       ),
                     ],
@@ -258,7 +268,9 @@ GoRouter appRouter(Ref ref) {
                     // tab bar leads elsewhere.
                     builder: (context, state) => otherProfileScreen(
                       context,
+                      ref,
                       state.pathParameters[AppRoutes.userIdParameter]!,
+                      afterBlock: AppRoutes.messages,
                       showBackButton: false,
                     ),
                   ),
@@ -322,8 +334,15 @@ GoRouter appRouter(Ref ref) {
                     builder: (context, state) => const SettingsScreen(
                       signOutButton: SignOutButton(),
                       deleteAccountButton: DeleteAccountButton(),
+                      blockedPeopleButton: BlockedPeopleButton(),
                     ),
                     routes: [
+                      GoRoute(
+                        path: 'blocked',
+                        builder: (context, state) => BlockedPeopleScreen(
+                          onUnblocked: () => refreshAfterBlockChange(ref),
+                        ),
+                      ),
                       GoRoute(
                         path: 'delete-account',
                         builder: (context, state) =>

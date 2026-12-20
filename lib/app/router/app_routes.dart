@@ -53,6 +53,9 @@ abstract final class AppRoutes {
   static const String profile = '/profile';
   static const String settings = '/profile/settings';
   static const String deleteAccount = '/profile/settings/delete-account';
+
+  /// The people the user blocked, to unblock them.
+  static const String blockedPeople = '/profile/settings/blocked';
   static const String editProfile = '/profile/edit';
   static const String pageTypeParameter = 'type';
 

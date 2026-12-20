@@ -21,11 +21,15 @@ class FakeBlocksRepository implements BlocksRepository {
   /// Set to make the next calls fail, for example with `NetworkFailure`.
   AppFailure? failure;
 
+  /// Set to make blocking take this long, as over a slow network.
+  Duration? delay;
+
   /// The ids of the people blocked.
   Set<String> get blockedIds => {for (final person in blocked) person.userId};
 
   @override
   Future<void> block(String userId) async {
+    if (delay case final delay?) await Future<void>.delayed(delay);
     if (failure case final failure?) throw failure;
     if (userId == me) throw const InvalidInputFailure();
     if (blockedIds.contains(userId)) return;
