@@ -1,4 +1,5 @@
 import 'package:evasion/core/config/business_rules.dart';
+import 'package:evasion/features/connections/domain/friend.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'like.freezed.dart';
@@ -23,6 +24,15 @@ abstract class PendingLike with _$PendingLike {
 
   const PendingLike._();
 
+  /// The friend, to show who they are.
+  Friend get person => Friend(
+    userId: userId,
+    displayName: displayName,
+    age: age,
+    isStudentVerified: isStudentVerified,
+    avatarPath: avatarPath,
+  );
+
   /// From when the user can remove the like.
   DateTime get removableAt => likedAt.add(BusinessRules.likeMinimumTime);
 }
@@ -46,6 +56,17 @@ abstract class MatchedFriend with _$MatchedFriend {
     /// The user's own message.
     String? myMessage,
   }) = _MatchedFriend;
+
+  const MatchedFriend._();
+
+  /// The friend, to show who they are.
+  Friend get person => Friend(
+    userId: userId,
+    displayName: displayName,
+    age: age,
+    isStudentVerified: isStudentVerified,
+    avatarPath: avatarPath,
+  );
 }
 
 /// Reads a row of `my_likes`, or returns null for one this version of the

@@ -23,6 +23,12 @@ abstract final class AppRoutes {
   /// The profile of [userId], opened from the list of friends.
   static String friendProfile(String userId) => '$friends/profile/$userId';
 
+  /// The user's matches, and the likes they gave.
+  static const String likes = '$messages/likes';
+
+  /// The profile of [userId], opened from the likes and matches.
+  static String likeProfile(String userId) => '$likes/profile/$userId';
+
   /// The profile of [userId], opened from their conversation.
   static String conversationProfile(String conversationId, String userId) =>
       '${conversation(conversationId)}/profile/$userId';

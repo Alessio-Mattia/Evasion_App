@@ -30,14 +30,14 @@ void main() {
         'notification_id': 'n1',
         'other_user_id': 'noe',
       }),
-      AppRoutes.friendProfile('noe'),
+      AppRoutes.likeProfile('noe'),
     );
   });
 
-  test('a match without the person opens the messages', () {
+  test('a match without the person opens the matches', () {
     expect(
       routeForPush({'type': 'match', 'notification_id': 'n1'}),
-      AppRoutes.messages,
+      AppRoutes.likes,
     );
   });
 
