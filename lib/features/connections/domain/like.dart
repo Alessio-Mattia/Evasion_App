@@ -1,3 +1,4 @@
+import 'package:evasion/core/config/business_rules.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'like.freezed.dart';
@@ -19,6 +20,11 @@ abstract class PendingLike with _$PendingLike {
     /// The user's message, revealed to the friend only at a match.
     String? message,
   }) = _PendingLike;
+
+  const PendingLike._();
+
+  /// From when the user can remove the like.
+  DateTime get removableAt => likedAt.add(BusinessRules.likeMinimumTime);
 }
 
 /// A friend who liked the signed-in user back.

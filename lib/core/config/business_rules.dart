@@ -262,6 +262,12 @@ abstract final class BusinessRules {
   /// The message is optional.
   static const int likeMessageMaxLength = 300;
 
+  /// A like cannot be removed before this long, counted from the first like
+  /// even if its message changes: it has to stand, so that nobody likes then
+  /// removes at once to learn who liked them.
+  /// Also enforced in SQL (remove_like).
+  static const Duration likeMinimumTime = Duration(days: 7);
+
   /// After removing a like, the user cannot like the same friend again for
   /// this long: liking then removing cannot be used to probe.
   /// Also enforced in SQL (like_friend).
