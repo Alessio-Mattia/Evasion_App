@@ -5,7 +5,7 @@ import 'package:evasion/app/router/app_routes.dart';
 /// app does not know, or data missing.
 ///
 /// Every kind `send-push` pushes today is listed. Until the screens of
-/// notifications, matches and events exist, some lead to the closest tab.
+/// notifications and events exist, some lead to the closest tab.
 String? routeForPush(Map<String, String> data) => switch (data['type']) {
   'message' => switch (data['conversation_id']) {
     final id? when id.isNotEmpty => AppRoutes.conversation(id),
@@ -13,8 +13,8 @@ String? routeForPush(Map<String, String> data) => switch (data['type']) {
   },
   // Only given when the user may see the person.
   'match' => switch (data['other_user_id']) {
-    final id? when id.isNotEmpty => AppRoutes.friendProfile(id),
-    _ => AppRoutes.messages,
+    final id? when id.isNotEmpty => AppRoutes.likeProfile(id),
+    _ => AppRoutes.likes,
   },
   // Their chats are in the messages tab.
   'event_request' ||

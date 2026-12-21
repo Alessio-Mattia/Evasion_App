@@ -4,6 +4,7 @@ import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/features/connections/data/supabase_connections_repository.dart';
 import 'package:evasion/features/connections/data/supabase_likes_repository.dart';
 import 'package:evasion/features/connections/domain/like_status.dart';
+import 'package:evasion/features/connections/presentation/likes/likes_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -86,8 +87,10 @@ class LikeController extends _$LikeController {
   }
 
   /// Unlike [refresh], a failure shows: the status before the change would
-  /// be wrong.
+  /// be wrong. The page of likes, which may be under the profile, reloads
+  /// too.
   Future<void> _reloadAfterChange() async {
+    ref.invalidate(likesControllerProvider);
     final status = await AsyncValue.guard(_load);
     if (ref.mounted) state = status;
   }
