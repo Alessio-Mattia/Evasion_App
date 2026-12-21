@@ -16,10 +16,10 @@ void main() {
     groupId: groupId,
   );
 
-  test('a match opens the profile of the person', () {
+  test('a match opens the profile of the person, over the matches', () {
     expect(
       routeForNotification(notification(NotificationKind.match, userId: 'noe')),
-      AppRoutes.friendProfile('noe'),
+      AppRoutes.likeProfile('noe'),
     );
   });
 

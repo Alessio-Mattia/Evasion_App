@@ -9,8 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// The notifications of [userId]. Opening it marks them as read; those
-/// unread until then keep their dot while it shows.
+/// The notifications of [userId], loaded again as it opens. Opening it
+/// marks them as read; those unread until then keep their dot while it
+/// shows.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({
     required this.userId,
@@ -47,6 +48,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       _unread.addAll(unread);
       unawaited(ref.read(provider.notifier).markAllRead());
     }, fireImmediately: true);
+    // Kept loaded by the bell: some arrive without a push, or with pushes
+    // refused.
+    unawaited(ref.read(provider.notifier).refresh());
   }
 
   @override

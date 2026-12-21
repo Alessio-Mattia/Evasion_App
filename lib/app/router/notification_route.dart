@@ -10,7 +10,7 @@ import 'package:evasion/features/notifications/domain/app_notification.dart';
 String? routeForNotification(AppNotification notification) =>
     switch (notification.kind) {
       NotificationKind.match => switch (notification.userId) {
-        final id? => AppRoutes.friendProfile(id),
+        final id? => AppRoutes.likeProfile(id),
         null => null,
       },
       NotificationKind.eventRemoved || NotificationKind.groupRemoved => null,

@@ -2,13 +2,20 @@ import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/features/notifications/domain/app_notification.dart';
 import 'package:evasion/features/notifications/presentation/notification_tile.dart';
 import 'package:evasion/features/notifications/presentation/notifications_button.dart';
+import 'package:evasion/features/notifications/presentation/notifications_controller.dart';
 import 'package:evasion/features/notifications/presentation/notifications_screen.dart';
 import 'package:evasion/features/posts/presentation/map/posts_map_screen.dart';
+import 'package:evasion/features/profile/domain/public_profile.dart';
 import 'package:evasion/features/profile/presentation/other_profile/other_profile_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/fake_auth_repository.dart';
+import '../../../helpers/fake_blocks_repository.dart';
+import '../../../helpers/fake_connections_repository.dart';
 import '../../../helpers/fake_notifications_repository.dart';
+import '../../../helpers/fake_profile_repositories.dart';
 import '../../../helpers/fake_push_messaging.dart';
 import '../../../helpers/pump_evasion_app.dart';
 
@@ -124,5 +131,83 @@ void main() {
     push.receive({'type': 'match', 'other_user_id': 'user-n4'});
     await tester.pumpAndSettle();
     expect(bellCount('3'), findsOneWidget);
+  });
+
+  testWidgets('opening them loads them again: some come without a push', (
+    tester,
+  ) async {
+    await pumpEvasionApp(tester, notifications: notifications);
+    notifications.notifications = [
+      AppNotification(
+        id: 'n4',
+        kind: NotificationKind.groupRemoved,
+        createdAt: DateTime.utc(2026, 11, 28),
+        groupTitle: 'Coloc',
+      ),
+      ...notifications.notifications,
+    ];
+
+    await openNotifications(tester);
+
+    expect(find.byType(NotificationTile), findsNWidgets(4));
+    expect(find.text('Tu ne fais plus partie du groupe « Coloc »'), findsOne);
+    expect(dots(), findsNWidgets(3));
+  });
+
+  testWidgets('once the user blocks someone, the notifications no longer '
+      'name them', (tester) async {
+    final blocks = FakeBlocksRepository(me: testUser.id);
+    final connections = FakeConnectionsRepository()
+      ..friends.add(testFriend(id: 'noe', name: 'Noé'));
+    notifications.notifications = [
+      AppNotification(
+        id: 'n1',
+        kind: NotificationKind.match,
+        createdAt: DateTime.utc(2026, 11, 27),
+        userId: 'noe',
+        displayName: 'Noé',
+      ),
+    ];
+    await pumpEvasionApp(
+      tester,
+      notifications: notifications,
+      blocks: blocks,
+      connections: connections,
+      profiles: FakeProfileStore(completeProfile(testUser.id))
+        ..others['noe'] = const PublicProfile(
+          id: 'noe',
+          displayName: 'Noé',
+          age: 22,
+          isStudentVerified: true,
+        ),
+    );
+    await openNotifications(tester);
+    await tester.tap(find.textContaining('Noé'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OtherProfileScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bloquer'));
+    await tester.pumpAndSettle();
+    // As the server does: the friendship ends, and a match notification
+    // without its person is no longer given.
+    connections.friends.clear();
+    notifications.notifications = [];
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, 'Bloquer'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+    expect(
+      container.read(notificationsControllerProvider(testUser.id)).value,
+      isEmpty,
+    );
   });
 }
