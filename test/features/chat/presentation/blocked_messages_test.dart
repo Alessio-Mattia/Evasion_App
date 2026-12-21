@@ -1,4 +1,5 @@
 import 'package:evasion/core/config/business_rules.dart';
+import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/features/chat/presentation/conversation/message_actions_bar.dart';
 import 'package:evasion/features/chat/presentation/conversation/message_bubble.dart';
 import 'package:evasion/features/groups/domain/event.dart';
@@ -140,6 +141,49 @@ void main() {
 
     expect(find.text("Message d'une personne bloquée"), findsOneWidget);
     expect(find.textContaining('Moi je viens'), findsNothing);
+
+    await closeApp(tester);
+  });
+
+  testWidgets('the list waits for the people blocked, never previewing '
+      'their message before', (tester) async {
+    messages.receiveInGroupChat('chat-1', 'noe', 'Moi je viens');
+    blocks.fetchDelay = const Duration(seconds: 2);
+
+    await pumpEvasionApp(
+      tester,
+      messages: messages,
+      groups: groups,
+      blocks: blocks,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Messages'),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.textContaining('Moi je viens'), findsNothing);
+    }
+    expect(find.text('Coloc'), findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.text("Message d'une personne bloquée"), findsOneWidget);
+    expect(find.textContaining('Moi je viens'), findsNothing);
+
+    await closeApp(tester);
+  });
+
+  testWidgets('a failure to load the people blocked still shows the list', (
+    tester,
+  ) async {
+    messages.receiveInGroupChat('chat-1', 'noe', 'Moi je viens');
+    blocks.failure = const NetworkFailure();
+
+    await openMessages(tester);
+
+    expect(find.text('Coloc'), findsOneWidget);
 
     await closeApp(tester);
   });

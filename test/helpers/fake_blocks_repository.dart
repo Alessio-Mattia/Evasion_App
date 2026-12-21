@@ -24,6 +24,9 @@ class FakeBlocksRepository implements BlocksRepository {
   /// Set to make blocking take this long, as over a slow network.
   Duration? delay;
 
+  /// Set to make loading the people blocked take this long.
+  Duration? fetchDelay;
+
   /// The ids of the people blocked.
   Set<String> get blockedIds => {for (final person in blocked) person.userId};
 
@@ -51,6 +54,7 @@ class FakeBlocksRepository implements BlocksRepository {
 
   @override
   Future<List<BlockedPerson>> fetchBlocked() async {
+    if (fetchDelay case final delay?) await Future<void>.delayed(delay);
     if (failure case final failure?) throw failure;
     return List.of(blocked);
   }

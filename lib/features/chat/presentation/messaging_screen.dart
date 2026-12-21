@@ -106,21 +106,30 @@ class _ConversationList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = conversationsControllerProvider(userId);
     final controller = ref.read(provider.notifier);
-    final blocked = ref.watch(blockedUserIdsProvider).value ?? const {};
+    final blocked = ref.watch(blockedUserIdsProvider);
     return switch (ref.watch(provider)) {
-      AsyncValue(:final value?) => RefreshIndicator(
-        onRefresh: controller.refresh,
-        child: _list(
-          value
-              .where(
-                (conversation) =>
-                    conversation.isListed &&
-                    (conversation.party is EventParty) == events,
-              )
-              .toList(),
-          blocked,
+      AsyncValue(:final value?) => switch (value
+          .where(
+            (conversation) =>
+                conversation.isListed &&
+                (conversation.party is EventParty) == events,
+          )
+          .toList()) {
+        // Waited for when a group or an event's chat shows, so that no
+        // preview of someone blocked shows before it folds. Nobody when it
+        // cannot load.
+        final conversations
+            when !blocked.hasValue &&
+                !blocked.hasError &&
+                conversations.any(
+                  (conversation) => conversation.party is! FriendParty,
+                ) =>
+          const Center(child: CircularProgressIndicator()),
+        final conversations => RefreshIndicator(
+          onRefresh: controller.refresh,
+          child: _list(conversations, blocked.value ?? const {}),
         ),
-      ),
+      },
       AsyncValue(:final error?) => MessagesEmpty(
         message: failureMessage(context, error),
         action: FilledButton(
