@@ -31,6 +31,11 @@ class MessagingScreen extends ConsumerWidget {
           title: Text(l10n.tabMessages),
           actions: [
             IconButton(
+              icon: const Icon(Icons.favorite_border),
+              tooltip: l10n.likesTitle,
+              onPressed: () => context.push(AppRoutes.likes),
+            ),
+            IconButton(
               icon: const Icon(Icons.search),
               tooltip: l10n.friendsWrite,
               onPressed: () => context.push(AppRoutes.friends),

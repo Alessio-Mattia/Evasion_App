@@ -11,6 +11,7 @@ import 'package:evasion/features/auth/data/supabase_auth_repository.dart';
 import 'package:evasion/features/auth/domain/auth_repository.dart';
 import 'package:evasion/features/chat/data/supabase_messages_repository.dart';
 import 'package:evasion/features/connections/data/supabase_connections_repository.dart';
+import 'package:evasion/features/connections/data/supabase_likes_repository.dart';
 import 'package:evasion/features/encounters/data/supabase_encounters_repository.dart';
 import 'package:evasion/features/groups/data/supabase_events_repository.dart';
 import 'package:evasion/features/groups/data/supabase_groups_repository.dart';
@@ -31,6 +32,7 @@ import 'fake_connections_repository.dart';
 import 'fake_encounters_repository.dart';
 import 'fake_events_repository.dart';
 import 'fake_groups_repository.dart';
+import 'fake_likes_repository.dart';
 import 'fake_location_service.dart';
 import 'fake_map_view.dart';
 import 'fake_messages_repository.dart';
@@ -50,7 +52,7 @@ import 'fake_storage_images.dart';
 /// or [profiles] to change that, and [settings] to control the settings.
 /// [photoPicker] replaces the phone's gallery and camera, [storageImages]
 /// the links to private photos, [location] the phone's position and [posts]
-/// the posts, [map] the native map, [connections] the friends and QR codes,
+/// the posts, [map] the native map, [connections] the friends and QR codes, [likes] the likes,
 /// [scanner] the camera reading them, [messages] the conversations, and
 /// [events] and [groups] the events and private groups, [moderation] the
 /// reports, [blocks] the people blocked, [push] the phone's push
@@ -69,6 +71,7 @@ Future<void> pumpEvasionApp(
   FakeMapView? map,
   FakeEncountersRepository? encounters,
   FakeConnectionsRepository? connections,
+  FakeLikesRepository? likes,
   FakeScannerView? scanner,
   FakeMessagesRepository? messages,
   FakeEventsRepository? events,
@@ -110,6 +113,9 @@ Future<void> pumpEvasionApp(
         ),
         connectionsRepositoryProvider.overrideWithValue(
           connections ?? FakeConnectionsRepository(),
+        ),
+        likesRepositoryProvider.overrideWithValue(
+          likes ?? FakeLikesRepository(),
         ),
         messagesRepositoryProvider.overrideWithValue(
           messages ?? FakeMessagesRepository(),

@@ -20,6 +20,7 @@ import 'package:evasion/features/chat/presentation/messaging_screen.dart';
 import 'package:evasion/features/connections/presentation/connect/connect_screen.dart';
 import 'package:evasion/features/connections/presentation/friends/friends_picker_screen.dart';
 import 'package:evasion/features/connections/presentation/friends/friends_screen.dart';
+import 'package:evasion/features/connections/presentation/likes/likes_screen.dart';
 import 'package:evasion/features/encounters/presentation/crossing_note.dart';
 import 'package:evasion/features/encounters/presentation/crossings_screen.dart';
 import 'package:evasion/features/moderation/domain/report.dart';
@@ -238,6 +239,24 @@ GoRouter appRouter(Ref ref) {
                           ref,
                           state.pathParameters[AppRoutes.userIdParameter]!,
                           afterBlock: AppRoutes.friends,
+                        ),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'likes',
+                    builder: (context, state) => LikesScreen(
+                      onOpenProfile: (friendId) =>
+                          context.push(AppRoutes.likeProfile(friendId)),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'profile/:${AppRoutes.userIdParameter}',
+                        builder: (context, state) => otherProfileScreen(
+                          context,
+                          ref,
+                          state.pathParameters[AppRoutes.userIdParameter]!,
+                          afterBlock: AppRoutes.likes,
                         ),
                       ),
                     ],

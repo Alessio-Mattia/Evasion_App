@@ -15,6 +15,8 @@ class OtherProfileScreen extends ConsumerWidget {
   const OtherProfileScreen({
     required this.userId,
     this.meetingNote,
+    this.likeSection,
+    this.onRefresh,
     this.showBackButton = true,
     this.onReport,
     this.onBlock,
@@ -26,6 +28,14 @@ class OtherProfileScreen extends ConsumerWidget {
   /// Provided by the router, so that this feature does not depend on the
   /// one the profile was opened from: for example when the two crossed.
   final Widget? meetingNote;
+
+  /// Provided by the router, as [meetingNote]: likes the person, or shows
+  /// the match.
+  final Widget? likeSection;
+
+  /// Provided by the router: reloads [likeSection] when the user pulls to
+  /// refresh. Never throws.
+  final Future<void> Function()? onRefresh;
 
   /// False when the screen it was opened from is gone, such as the connect
   /// screen after a new connection.
@@ -43,7 +53,9 @@ class OtherProfileScreen extends ConsumerWidget {
     ref
       ..invalidate(publicProfileProvider(userId))
       ..invalidate(otherPagesProvider(userId));
+    final refreshed = onRefresh?.call();
     await ref.read(publicProfileProvider(userId).future);
+    await refreshed;
   }
 
   @override
@@ -93,6 +105,7 @@ class OtherProfileScreen extends ConsumerWidget {
               // Pages that fail to load leave the page built from the profile.
               ProfileCarousel(profile: value, pages: pages),
               ?meetingNote,
+              ?likeSection,
               AboutSection(profile: value),
             ],
           ),

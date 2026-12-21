@@ -5,8 +5,8 @@ import 'package:evasion/app/router/app_routes.dart';
 /// app does not know, or data missing.
 ///
 /// Every kind `send-push` pushes today is listed. Until the screens of
-/// matches and events exist, those about events, groups and posts lead to
-/// the notifications, which tell what happened.
+/// events exist, those about events, groups and posts lead to the
+/// notifications, which tell what happened.
 String? routeForPush(Map<String, String> data) => switch (data['type']) {
   'message' => switch (data['conversation_id']) {
     final id? when id.isNotEmpty => AppRoutes.conversation(id),
@@ -14,16 +14,15 @@ String? routeForPush(Map<String, String> data) => switch (data['type']) {
   },
   // Only given when the user may see the person.
   'match' => switch (data['other_user_id']) {
-    final id? when id.isNotEmpty => AppRoutes.friendProfile(id),
-    _ => AppRoutes.notifications,
+    final id? when id.isNotEmpty => AppRoutes.likeProfile(id),
+    _ => AppRoutes.likes,
   },
   final String type when isNotificationPush(type) => AppRoutes.notifications,
   _ => null,
 };
 
 /// Whether a push of [type] comes with a notification kept in the app,
-/// which then changes. Messages are not kept there, and matches only open
-/// the profile for now.
+/// which then changes. Messages are not kept there.
 bool isNotificationPush(String? type) => switch (type) {
   'match' ||
   'event_request' ||
