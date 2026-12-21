@@ -942,5 +942,11 @@
   "matchCancelTitle": "Annuler le match ?",
   "@matchCancelTitle": {"description": "Title of the dialog cancelling a match."},
   "matchCancelBody": "{name} recevra une notification. Vous resterez amis et pourrez toujours vous écrire.",
-  "@matchCancelBody": {"description": "Text of the dialog cancelling a match.", "placeholders": {"name": {"type": "String", "example": "Noé"}}}
+  "@matchCancelBody": {"description": "Text of the dialog cancelling a match.", "placeholders": {"name": {"type": "String", "example": "Noé"}}},
+  "conversationBlockedMessages": "{count, plural, =1{Message d'une personne bloquée} other{{count} messages d'une personne bloquée}}",
+  "@conversationBlockedMessages": {"description": "Folds the messages that follow each other of someone the user blocked, in a group or an event's chat.", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "conversationBlockedShow": "Touche pour afficher",
+  "@conversationBlockedShow": {"description": "Under folded messages of someone blocked: tapping shows them."},
+  "conversationBlockedPreview": "Message d'une personne bloquée",
+  "@conversationBlockedPreview": {"description": "Preview of the last message of a group or an event's chat, written by someone the user blocked."}
 }

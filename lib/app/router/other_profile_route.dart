@@ -14,9 +14,9 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-/// The profile of [userId], wherever it is opened from: it can be liked
-/// if they are a friend, reported, or blocked. Once blocked, the user goes to [afterBlock], a page that no
-/// longer leads to the person.
+/// The profile of [userId], wherever it is opened from: it can be liked if
+/// they are a friend, reported, or blocked. Once blocked, the user goes to
+/// [afterBlock], a page that no longer leads to the person.
 OtherProfileScreen otherProfileScreen(
   BuildContext context,
   Ref ref,

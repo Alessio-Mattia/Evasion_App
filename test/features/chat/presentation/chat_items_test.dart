@@ -18,6 +18,7 @@ List<String> describe(List<ChatItem> items) => [
       ChatMessage(:final message, :final showAuthor, :final showTime) =>
         '${message.id}${showAuthor ? ' +author' : ''}'
             '${showTime ? ' +time' : ''}',
+      ChatFolded(:final id, :final count) => 'folded $id x$count',
     },
 ];
 
@@ -101,5 +102,72 @@ void main() {
       'day 8',
       'b +author +time',
     ]);
+  });
+
+  group('in a group, the messages of someone blocked', () {
+    final at = monday;
+    DateTime minutes(int count) => at.add(Duration(minutes: count));
+
+    List<String> items(
+      List<Message> messages, {
+      Set<String> revealed = const {},
+      bool showAuthors = true,
+    }) => describe(
+      chatItems(
+        messages,
+        me: 'me',
+        showAuthors: showAuthors,
+        blocked: {'noe'},
+        revealed: revealed,
+      ),
+    );
+
+    final messages = [
+      message('a', 'lea', at),
+      message('b', 'noe', minutes(1)),
+      message('c', 'noe', minutes(2)),
+      message('d', 'noe', minutes(30)),
+      message('e', 'me', minutes(31)),
+      message('f', 'noe', minutes(32)),
+    ];
+
+    test('fold, those that follow each other together', () {
+      expect(items(messages), [
+        'day 7',
+        'a +author +time',
+        'folded b x3',
+        'e +time',
+        'folded f x1',
+      ]);
+    });
+
+    test('show once their fold is revealed, all of them', () {
+      expect(items(messages, revealed: {'b'}), [
+        'day 7',
+        'a +author +time',
+        'b +author',
+        'c +time',
+        'd +author +time',
+        'e +time',
+        'folded f x1',
+      ]);
+    });
+
+    test('fold by day', () {
+      expect(
+        items([
+          message('b', 'noe', at),
+          message('c', 'noe', at.add(const Duration(days: 1))),
+        ]),
+        ['day 7', 'folded b x1', 'day 8', 'folded c x1'],
+      );
+    });
+
+    test('never fold in a private conversation', () {
+      expect(items([message('b', 'noe', at)], showAuthors: false), [
+        'day 7',
+        'b +time',
+      ]);
+    });
   });
 }
