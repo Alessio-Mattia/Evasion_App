@@ -19,6 +19,7 @@ void main() {
     expect(like.displayName, 'Noah');
     expect(like.message, 'Un café ?');
     expect(like.likedAt, DateTime.utc(2026, 11, 27, 14));
+    expect(like.removableAt, DateTime.utc(2026, 12, 4, 14));
   });
 
   test('reads a row of my_matches, with both messages', () {

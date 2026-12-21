@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(42);
 
 -- Fixtures --------------------------------------------------------------------
 -- Alice is friends with Bob and Carol; Bob and Carol are not friends. Dave
@@ -205,7 +205,26 @@ select is(pg_temp.like('alice', 'bob'), 'no match',
 
 select is(pg_temp.like('carol', 'alice', 'Hello'), 'no match',
   'Carol likes Alice, who did not like her');
-select pg_temp.call('carol', 'remove_like', 'alice');
+select is(pg_temp.call('carol', 'remove_like', 'alice'), 'error 54000',
+  'a like cannot be removed at once, to probe who liked back');
+select is(pg_temp.seen('carol', 'likes'), 'Alice: Hello',
+  'the like stands');
+
+update public.likes set created_at = now() - interval '6 days 23 hours'
+where liker = pg_temp.user_id('carol');
+
+select is(pg_temp.call('carol', 'remove_like', 'alice'), 'error 54000',
+  'nor just before 7 days');
+
+update public.likes set created_at = now() - interval '7 days 1 hour'
+where liker = pg_temp.user_id('carol');
+
+select is(pg_temp.like('carol', 'alice', 'Salut'), 'no match',
+  'the message can still be changed');
+select is(pg_temp.call('carol', 'remove_like', 'alice'), 'done',
+  'after 7 days it can be removed: a new message did not start them again');
+select is(pg_temp.seen('carol', 'likes'), 'nothing',
+  'the like is gone');
 select is(pg_temp.like('carol', 'alice'), 'error 54000',
   'a removed like cannot be given again to the same friend for 7 days');
 

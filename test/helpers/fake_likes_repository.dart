@@ -5,8 +5,8 @@ import 'package:evasion/features/connections/domain/likes_repository.dart';
 
 /// In-memory likes of the signed-in user, for tests of controllers and
 /// screens. Like the server, it accepts friends only, refuses to remove a
-/// matched like, and keeps a removed like out for
-/// `BusinessRules.likeCooldownAfterRemoval`.
+/// matched like or one younger than `BusinessRules.likeMinimumTime`, and
+/// keeps a removed like out for `BusinessRules.likeCooldownAfterRemoval`.
 class FakeLikesRepository implements LikesRepository {
   FakeLikesRepository({DateTime Function()? now}) : _now = now ?? DateTime.now;
 
@@ -21,6 +21,10 @@ class FakeLikesRepository implements LikesRepository {
 
   /// The user's likes waiting for a like back, by friend id: the message.
   final Map<String, String?> pending = {};
+
+  /// When the user liked the friends of [pending], by friend id: now if
+  /// absent.
+  final Map<String, DateTime> likedAt = {};
 
   /// The user's matches, by friend id.
   final Map<String, MatchedFriend> matches = {};
@@ -50,9 +54,11 @@ class FakeLikesRepository implements LikesRepository {
     final kept = trimmed == null || trimmed.isEmpty ? null : trimmed;
     if (!likedByFriends.contains(friendId)) {
       pending[friendId] = kept;
+      likedAt.putIfAbsent(friendId, _now);
       return false;
     }
     pending.remove(friendId);
+    likedAt.remove(friendId);
     matches[friendId] = MatchedFriend(
       userId: friendId,
       displayName: name,
@@ -69,7 +75,12 @@ class FakeLikesRepository implements LikesRepository {
     _throwIfFailing();
     if (matches.containsKey(friendId)) throw const InvalidInputFailure();
     if (pending.containsKey(friendId)) {
+      final since = _now().difference(likedAt[friendId] ?? _now());
+      if (since < BusinessRules.likeMinimumTime) {
+        throw const LimitReachedFailure();
+      }
       pending.remove(friendId);
+      likedAt.remove(friendId);
       removedAt[friendId] = _now();
     }
   }
@@ -93,7 +104,7 @@ class FakeLikesRepository implements LikesRepository {
           displayName: friends[id] ?? '',
           age: 23,
           isStudentVerified: false,
-          likedAt: _now(),
+          likedAt: likedAt[id] ?? _now(),
           message: message,
         ),
     ];

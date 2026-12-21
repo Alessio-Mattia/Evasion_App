@@ -127,6 +127,21 @@ void main() {
     expect(requests.single.body, {'friend_id': 'user-2'});
   });
 
+  test('a recent like cannot be removed yet', () async {
+    answer = (_) => (
+      status: 400,
+      body: {
+        'code': '54000',
+        'message': 'a like cannot be removed in its first 7 days',
+      },
+    );
+
+    await expectLater(
+      repository.removeLike('user-2'),
+      throwsA(isA<LimitReachedFailure>()),
+    );
+  });
+
   test('cancelMatch sends the friend', () async {
     answer = (_) => (status: 204, body: null);
 
