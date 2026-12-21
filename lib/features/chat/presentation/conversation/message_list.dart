@@ -5,6 +5,7 @@ import 'package:evasion/features/chat/domain/message.dart';
 import 'package:evasion/features/chat/presentation/conversation/chat_authors.dart';
 import 'package:evasion/features/chat/presentation/conversation/chat_items.dart';
 import 'package:evasion/features/chat/presentation/conversation/conversation_controller.dart';
+import 'package:evasion/features/chat/presentation/conversation/folded_messages.dart';
 import 'package:evasion/features/chat/presentation/conversation/message_bubble.dart';
 import 'package:evasion/features/chat/presentation/messages_empty.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
@@ -19,7 +20,10 @@ class MessageList extends StatelessWidget {
     required this.authors,
     required this.onLoadOlder,
     required this.onSelect,
+    required this.onReveal,
     this.selectedId,
+    this.blocked = const {},
+    this.revealed = const {},
     super.key,
   });
 
@@ -34,6 +38,14 @@ class MessageList extends StatelessWidget {
   final ValueChanged<Message> onSelect;
   final String? selectedId;
 
+  /// The people the user blocked, whose messages fold in a group or an
+  /// event's chat, but for the folds in [revealed].
+  final Set<String> blocked;
+  final Set<String> revealed;
+
+  /// Shows the messages of a fold, by its id.
+  final ValueChanged<String> onReveal;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -44,6 +56,8 @@ class MessageList extends StatelessWidget {
       view.messages,
       me: me,
       showAuthors: authors != null,
+      blocked: blocked,
+      revealed: revealed,
     );
 
     return NotificationListener<ScrollNotification>(
@@ -68,6 +82,11 @@ class MessageList extends StatelessWidget {
           }
           return switch (items[index]) {
             ChatDay(:final day) => DaySeparator(day),
+            ChatFolded(:final id, :final count) => FoldedMessages(
+              key: ValueKey(id),
+              count: count,
+              onShow: () => onReveal(id),
+            ),
             ChatMessage(:final message, :final showAuthor, :final showTime) =>
               Padding(
                 padding: EdgeInsets.only(top: showAuthor ? 4 : 2, bottom: 2),
