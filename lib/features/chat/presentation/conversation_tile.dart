@@ -8,9 +8,18 @@ import 'package:flutter/material.dart';
 /// A conversation in the list: who or which event it is with, its last
 /// message, when, and the user's unread messages. Bolder while unread.
 class ConversationTile extends StatelessWidget {
-  const ConversationTile({required this.conversation, this.onTap, super.key});
+  const ConversationTile({
+    required this.conversation,
+    this.blocked = const {},
+    this.onTap,
+    super.key,
+  });
 
   final ConversationSummary conversation;
+
+  /// The people the user blocked: their last message in a group or an
+  /// event's chat shows neither their name nor what they wrote.
+  final Set<String> blocked;
   final VoidCallback? onTap;
 
   @override
@@ -93,6 +102,8 @@ class ConversationTile extends StatelessWidget {
     return switch (conversation.party) {
       // The friend is already named above.
       FriendParty() => text,
+      GroupParty() || EventParty() when blocked.contains(last.senderId) =>
+        l10n.conversationBlockedPreview,
       GroupParty() || EventParty() => l10n.conversationFrom(
         last.senderName ?? l10n.conversationFormerMember,
         text,

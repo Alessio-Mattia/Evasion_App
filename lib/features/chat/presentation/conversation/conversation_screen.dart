@@ -1,3 +1,4 @@
+import 'package:evasion/core/moderation/blocked_user_ids.dart';
 import 'package:evasion/core/widgets/failure_snack_bar.dart';
 import 'package:evasion/features/chat/domain/chat_member.dart';
 import 'package:evasion/features/chat/domain/conversation.dart';
@@ -53,6 +54,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   /// The message whose actions show in the top bar.
   Message? _selected;
 
+  /// The folds of messages of people blocked that the user chose to show,
+  /// until the conversation closes.
+  final Set<String> _revealed = {};
+
   ConversationControllerProvider get _provider =>
       conversationControllerProvider(widget.userId, widget.conversationId);
 
@@ -96,25 +101,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   Future<void> _delete(Message message) async {
     _select(null);
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.conversationDeleteTitle),
-        content: Text(l10n.conversationDeleteBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.conversationDelete),
-          ),
-        ],
-      ),
-    );
-    if (!(confirmed ?? false) || !mounted) return;
+    if (!await confirmMessageDeletion(context) || !mounted) return;
     final failure = await ref.read(_provider.notifier).delete(message);
     if (failure != null && mounted) showFailureSnackBar(context, failure);
   }
@@ -138,6 +125,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final controller = ref.read(_provider.notifier);
     final selected = _selected;
     final mine = selected?.senderId == widget.userId;
+    // Waited for in a group or an event's chat, so that no message of
+    // someone blocked shows before it folds. Nobody when it cannot load.
+    final blocked = ref.watch(blockedUserIdsProvider);
+    final waitBlocked =
+        party is! FriendParty && !blocked.hasValue && !blocked.hasError;
 
     return PopScope(
       // Back first closes the actions on a selected message.
@@ -170,13 +162,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           children: [
             Expanded(
               child: switch (ref.watch(_provider)) {
-                AsyncValue(:final value?) => MessageList(
+                AsyncValue(:final value?) when !waitBlocked => MessageList(
                   view: value,
                   me: widget.userId,
                   authors: party is FriendParty ? null : _authors,
                   onLoadOlder: controller.loadOlder,
                   selectedId: selected?.id,
                   onSelect: _select,
+                  blocked: blocked.value ?? const {},
+                  revealed: _revealed,
+                  onReveal: (id) => setState(() => _revealed.add(id)),
                 ),
                 AsyncValue(:final error?) => MessagesEmpty(
                   message: failureMessage(context, error),
