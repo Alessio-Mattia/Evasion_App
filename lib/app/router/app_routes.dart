@@ -40,6 +40,9 @@ abstract final class AppRoutes {
   static bool isPassingPage(String path) =>
       path.startsWith('$messages/friend/');
 
+  /// The user's notifications, over the tabs.
+  static const String notifications = '/notifications';
+
   /// Creating a post, over the tabs. Pops `true` once published.
   static const String newPost = '/new-post';
 

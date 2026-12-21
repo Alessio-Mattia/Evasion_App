@@ -24,6 +24,7 @@ class PostsMapScreen extends ConsumerStatefulWidget {
   const PostsMapScreen({
     required this.userId,
     required this.onReport,
+    this.notificationsButton,
     super.key,
   });
 
@@ -33,6 +34,10 @@ class PostsMapScreen extends ConsumerStatefulWidget {
   /// Provided by the router, so that this feature does not depend on
   /// moderation: reports a post, and returns whether it was reported.
   final Future<bool> Function(String postId) onReport;
+
+  /// Provided by the router, as [onReport]: opens the user's notifications,
+  /// at the top of the map.
+  final Widget? notificationsButton;
 
   @override
   ConsumerState<PostsMapScreen> createState() => _PostsMapScreenState();
@@ -125,7 +130,17 @@ class _PostsMapScreenState extends ConsumerState<PostsMapScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 10,
                 children: [
-                  Text(l10n.mapTitle, style: theme.textTheme.headlineMedium),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.mapTitle,
+                          style: theme.textTheme.headlineMedium,
+                        ),
+                      ),
+                      ?widget.notificationsButton,
+                    ],
+                  ),
                   if (feed.areaTooLarge)
                     Chip(
                       avatar: const Icon(Icons.zoom_in),
