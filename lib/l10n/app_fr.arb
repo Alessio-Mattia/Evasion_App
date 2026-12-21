@@ -886,5 +886,11 @@
   "unblockBody": "Vous pourrez de nouveau vous voir. Pour redevenir amis, il faudra scanner à nouveau vos QR codes.",
   "@unblockBody": {"description": "Text of the dialog unblocking someone."},
   "unblockConfirm": "Débloquer",
-  "@unblockConfirm": {"description": "Button of the dialog unblocking someone."}
+  "@unblockConfirm": {"description": "Button of the dialog unblocking someone."},
+  "conversationBlockedMessages": "{count, plural, =1{Message d'une personne bloquée} other{{count} messages d'une personne bloquée}}",
+  "@conversationBlockedMessages": {"description": "Folds the messages that follow each other of someone the user blocked, in a group or an event's chat.", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "conversationBlockedShow": "Touche pour afficher",
+  "@conversationBlockedShow": {"description": "Under folded messages of someone blocked: tapping shows them."},
+  "conversationBlockedPreview": "Message d'une personne bloquée",
+  "@conversationBlockedPreview": {"description": "Preview of the last message of a group or an event's chat, written by someone the user blocked."}
 }

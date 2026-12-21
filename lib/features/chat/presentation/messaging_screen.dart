@@ -1,4 +1,5 @@
 import 'package:evasion/app/router/app_routes.dart';
+import 'package:evasion/core/moderation/blocked_user_ids.dart';
 import 'package:evasion/core/widgets/failure_snack_bar.dart';
 import 'package:evasion/features/chat/domain/conversation.dart';
 import 'package:evasion/features/chat/presentation/conversation_tile.dart';
@@ -100,6 +101,7 @@ class _ConversationList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = conversationsControllerProvider(userId);
     final controller = ref.read(provider.notifier);
+    final blocked = ref.watch(blockedUserIdsProvider).value ?? const {};
     return switch (ref.watch(provider)) {
       AsyncValue(:final value?) => RefreshIndicator(
         onRefresh: controller.refresh,
@@ -111,6 +113,7 @@ class _ConversationList extends ConsumerWidget {
                     (conversation.party is EventParty) == events,
               )
               .toList(),
+          blocked,
         ),
       ),
       AsyncValue(:final error?) => MessagesEmpty(
@@ -124,7 +127,7 @@ class _ConversationList extends ConsumerWidget {
     };
   }
 
-  Widget _list(List<ConversationSummary> conversations) {
+  Widget _list(List<ConversationSummary> conversations, Set<String> blocked) {
     if (conversations.isEmpty) {
       return events ? const EventChatsEmpty() : const PrivateChatsEmpty();
     }
@@ -135,6 +138,7 @@ class _ConversationList extends ConsumerWidget {
         final conversation = conversations[index];
         return ConversationTile(
           conversation: conversation,
+          blocked: blocked,
           onTap: () => context.push(AppRoutes.conversation(conversation.id)),
         );
       },
