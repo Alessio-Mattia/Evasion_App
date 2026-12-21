@@ -7,6 +7,7 @@ import 'package:evasion/core/push/push_messaging.dart';
 import 'package:evasion/features/auth/presentation/current_user.dart';
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/encounters/presentation/location_reporting.dart';
+import 'package:evasion/features/notifications/presentation/notifications_controller.dart';
 import 'package:evasion/features/notifications/presentation/push_registration.dart';
 import 'package:evasion/features/settings/presentation/settings_controller.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
@@ -17,7 +18,8 @@ import 'package:go_router/go_router.dart';
 /// The tabs. While they show, the position is sent for crossings if the user
 /// is visible: this joins the settings and the encounters, which do not know
 /// each other. Showing them registers this device for push notifications,
-/// and a notification tapped opens its page.
+/// a notification tapped opens its page, and one arriving while the app is
+/// open updates the notifications.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({
     required this.navigationShell,
@@ -53,6 +55,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   StreamSubscription<Map<String, String>>? _taps;
+  StreamSubscription<Map<String, String>>? _received;
 
   /// Opens the page of each notification the user taps: the one that
   /// launched the app, then those tapped while it runs. Only while the tabs
@@ -61,9 +64,20 @@ class _AppShellState extends ConsumerState<AppShell> {
     final messaging = ref.read(pushMessagingProvider);
     if (messaging == null) return;
     _taps = messaging.taps.listen(_open);
+    _received = messaging.received.listen(_refreshNotifications);
     unawaited(() async {
       if (await messaging.launchTap() case final data?) _open(data);
     }());
+  }
+
+  /// A push with a notification kept in the app arrived without a banner:
+  /// the bell shows it.
+  void _refreshNotifications(Map<String, String> data) {
+    final userId = ref.read(currentUserProvider)?.id;
+    if (userId == null || !isNotificationPush(data['type'])) return;
+    unawaited(
+      ref.read(notificationsControllerProvider(userId).notifier).refresh(),
+    );
   }
 
   void _open(Map<String, String> data) {
@@ -74,6 +88,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void dispose() {
     unawaited(_taps?.cancel());
+    unawaited(_received?.cancel());
     super.dispose();
   }
 

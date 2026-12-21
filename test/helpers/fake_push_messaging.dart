@@ -18,6 +18,7 @@ class FakePushMessaging implements PushMessaging {
 
   final _renewals = StreamController<String>.broadcast();
   final _taps = StreamController<Map<String, String>>.broadcast();
+  final _received = StreamController<Map<String, String>>.broadcast();
 
   /// The data of the notification that launched the app, given once.
   Map<String, String>? _launch;
@@ -27,6 +28,9 @@ class FakePushMessaging implements PushMessaging {
 
   /// Taps a notification holding [data] while the app runs.
   void tap(Map<String, String> data) => _taps.add(data);
+
+  /// A notification holding [data] arrives while the app is open.
+  void receive(Map<String, String> data) => _received.add(data);
 
   /// Renews the token, as Firebase does from time to time.
   void renew(String token) {
@@ -55,4 +59,7 @@ class FakePushMessaging implements PushMessaging {
 
   @override
   Stream<Map<String, String>> get taps => _taps.stream;
+
+  @override
+  Stream<Map<String, String>> get received => _received.stream;
 }

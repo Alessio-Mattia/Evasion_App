@@ -5,7 +5,8 @@ import 'package:evasion/app/router/app_routes.dart';
 /// app does not know, or data missing.
 ///
 /// Every kind `send-push` pushes today is listed. Until the screens of
-/// notifications and events exist, some lead to the closest tab.
+/// events exist, those about events, groups and posts lead to the
+/// notifications, which tell what happened.
 String? routeForPush(Map<String, String> data) => switch (data['type']) {
   'message' => switch (data['conversation_id']) {
     final id? when id.isNotEmpty => AppRoutes.conversation(id),
@@ -16,7 +17,14 @@ String? routeForPush(Map<String, String> data) => switch (data['type']) {
     final id? when id.isNotEmpty => AppRoutes.likeProfile(id),
     _ => AppRoutes.likes,
   },
-  // Their chats are in the messages tab.
+  final String type when isNotificationPush(type) => AppRoutes.notifications,
+  _ => null,
+};
+
+/// Whether a push of [type] comes with a notification kept in the app,
+/// which then changes. Messages are not kept there.
+bool isNotificationPush(String? type) => switch (type) {
+  'match' ||
   'event_request' ||
   'event_accepted' ||
   'event_changed' ||
@@ -24,8 +32,7 @@ String? routeForPush(Map<String, String> data) => switch (data['type']) {
   'event_handed_over' ||
   'event_taken_down' ||
   'group_invited' ||
-  'group_handed_over' => AppRoutes.messages,
-  // The post is gone.
-  'post_taken_down' => AppRoutes.map,
-  _ => null,
+  'group_handed_over' ||
+  'post_taken_down' => true,
+  _ => false,
 };

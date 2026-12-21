@@ -4,6 +4,7 @@ import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/app/router/app_shell.dart';
 import 'package:evasion/app/router/block_refresh.dart';
 import 'package:evasion/app/router/chat_members.dart';
+import 'package:evasion/app/router/notification_route.dart';
 import 'package:evasion/app/router/other_profile_route.dart';
 import 'package:evasion/app/startup/startup_screen.dart';
 import 'package:evasion/core/models/geo_point.dart';
@@ -26,6 +27,8 @@ import 'package:evasion/features/moderation/domain/report.dart';
 import 'package:evasion/features/moderation/presentation/blocks/blocked_people_button.dart';
 import 'package:evasion/features/moderation/presentation/blocks/blocked_people_screen.dart';
 import 'package:evasion/features/moderation/presentation/report/report_sheet.dart';
+import 'package:evasion/features/notifications/presentation/notifications_button.dart';
+import 'package:evasion/features/notifications/presentation/notifications_screen.dart';
 import 'package:evasion/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:evasion/features/posts/presentation/create_post/create_post_screen.dart';
 import 'package:evasion/features/posts/presentation/map/posts_map_screen.dart';
@@ -111,6 +114,16 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => switch (ref.read(currentUserProvider)) {
+          final user? => NotificationsScreen(
+            userId: user.id,
+            routeOf: routeForNotification,
+          ),
+          null => const SizedBox.shrink(),
+        },
+      ),
+      GoRoute(
         path: AppRoutes.connect,
         builder: (context, state) => ConnectScreen(
           // Leaves the connect screen for good: back never shows the
@@ -134,6 +147,11 @@ GoRouter appRouter(Ref ref) {
                     switch (ref.read(currentUserProvider)) {
                       final user? => PostsMapScreen(
                         userId: user.id,
+                        notificationsButton: NotificationsButton(
+                          userId: user.id,
+                          onPressed: () =>
+                              context.push(AppRoutes.notifications),
+                        ),
                         onReport: (postId) => showReportSheet(
                           context,
                           target: ReportTarget.post,

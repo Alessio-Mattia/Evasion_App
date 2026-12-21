@@ -6,8 +6,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'push_messaging.g.dart';
 
 /// The phone's push notifications: whether the user allows them, the token
-/// through which Firebase Cloud Messaging reaches this device, and the
-/// notifications the user taps.
+/// through which Firebase Cloud Messaging reaches this device, the
+/// notifications the user taps, and those arriving while the app is open.
 abstract interface class PushMessaging {
   /// Asks the user to allow notifications, the first time only: the system
   /// answers alone afterwards. Returns whether they are allowed.
@@ -27,6 +27,10 @@ abstract interface class PushMessaging {
   /// The data of each notification tapped while the app runs in the
   /// background.
   Stream<Map<String, String>> get taps;
+
+  /// The data of each notification that arrives while the app is open: the
+  /// system shows no banner then.
+  Stream<Map<String, String>> get received;
 }
 
 /// Null when the environment has no Firebase: no push notifications then.
@@ -91,6 +95,10 @@ class FirebasePushMessaging implements PushMessaging {
   @override
   Stream<Map<String, String>> get taps => FirebaseMessaging.onMessageOpenedApp
       .map((message) => _strings(message.data));
+
+  @override
+  Stream<Map<String, String>> get received =>
+      FirebaseMessaging.onMessage.map((message) => _strings(message.data));
 
   /// FCM data holds strings only.
   static Map<String, String> _strings(Map<String, dynamic> data) => {

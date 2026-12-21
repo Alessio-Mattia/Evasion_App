@@ -41,7 +41,7 @@ void main() {
     );
   });
 
-  test('every event and group notification opens the messages', () {
+  test('every event, group and post notification opens the notifications', () {
     for (final type in [
       'event_request',
       'event_accepted',
@@ -51,20 +51,22 @@ void main() {
       'event_taken_down',
       'group_invited',
       'group_handed_over',
+      'post_taken_down',
     ]) {
       expect(
         routeForPush({'type': type, 'notification_id': 'n1', 'group_id': 'g1'}),
-        AppRoutes.messages,
+        AppRoutes.notifications,
         reason: type,
       );
     }
   });
 
-  test('a post taken down opens the map', () {
-    expect(
-      routeForPush({'type': 'post_taken_down', 'notification_id': 'n1'}),
-      AppRoutes.map,
-    );
+  test('only the pushes kept as notifications change them', () {
+    expect(isNotificationPush('match'), isTrue);
+    expect(isNotificationPush('event_cancelled'), isTrue);
+    expect(isNotificationPush('message'), isFalse);
+    expect(isNotificationPush('post_expiring_soon'), isFalse);
+    expect(isNotificationPush(null), isFalse);
   });
 
   test('an unknown kind, or none, only opens the app', () {
