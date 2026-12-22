@@ -59,6 +59,13 @@ abstract final class AppRoutes {
   /// Choosing the friends who can see a new post, given those chosen
   /// before as `extra`. Pops the ids of those chosen.
   static const String chooseAudience = '/new-post/audience';
+
+  /// Creating a private group, over the tabs.
+  static const String newGroup = '/new-group';
+
+  /// Choosing the friends invited to a new group, given those chosen before
+  /// as `extra`. Pops the ids of those chosen.
+  static const String newGroupFriends = '/new-group/friends';
   static const String profile = '/profile';
   static const String settings = '/profile/settings';
   static const String deleteAccount = '/profile/settings/delete-account';

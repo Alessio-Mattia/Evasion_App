@@ -4,6 +4,7 @@ import 'package:evasion/app/router/app_routes.dart';
 import 'package:evasion/app/router/app_shell.dart';
 import 'package:evasion/app/router/block_refresh.dart';
 import 'package:evasion/app/router/chat_members.dart';
+import 'package:evasion/app/router/group_chat.dart';
 import 'package:evasion/app/router/notification_route.dart';
 import 'package:evasion/app/router/other_profile_route.dart';
 import 'package:evasion/app/startup/startup_screen.dart';
@@ -23,6 +24,9 @@ import 'package:evasion/features/connections/presentation/friends/friends_screen
 import 'package:evasion/features/connections/presentation/likes/likes_screen.dart';
 import 'package:evasion/features/encounters/presentation/crossing_note.dart';
 import 'package:evasion/features/encounters/presentation/crossings_screen.dart';
+import 'package:evasion/features/groups/presentation/create_group/create_group_screen.dart';
+import 'package:evasion/features/groups/presentation/groups_controller.dart';
+import 'package:evasion/features/groups/presentation/invitations/group_invitations.dart';
 import 'package:evasion/features/moderation/domain/report.dart';
 import 'package:evasion/features/moderation/presentation/blocks/blocked_people_button.dart';
 import 'package:evasion/features/moderation/presentation/blocks/blocked_people_screen.dart';
@@ -114,6 +118,25 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(
+        path: AppRoutes.newGroup,
+        builder: (context, state) => switch (ref.read(currentUserProvider)) {
+          final user? => CreateGroupScreen(
+            onCreated: (conversationId) =>
+                openGroupChat(context, ref, user.id, conversationId),
+          ),
+          null => const SizedBox.shrink(),
+        },
+        routes: [
+          GoRoute(
+            path: 'friends',
+            builder: (context, state) => FriendsPickerScreen(
+              initialIds: state.extra as List<String>? ?? const [],
+              onConnect: () => context.push(AppRoutes.connect),
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
         path: AppRoutes.notifications,
         builder: (context, state) => switch (ref.read(currentUserProvider)) {
           final user? => NotificationsScreen(
@@ -195,7 +218,16 @@ GoRouter appRouter(Ref ref) {
                 builder: (context, state) => switch (ref.read(
                   currentUserProvider,
                 )) {
-                  final user? => MessagingScreen(userId: user.id),
+                  final user? => MessagingScreen(
+                    userId: user.id,
+                    privateHeader: GroupInvitations(
+                      onAccepted: (conversationId) =>
+                          openGroupChat(context, ref, user.id, conversationId),
+                    ),
+                    onNewGroup: () => context.push(AppRoutes.newGroup),
+                    onRefresh: () =>
+                        ref.read(groupsControllerProvider.notifier).refresh(),
+                  ),
                   // Only while signing out: the redirect then leaves the tabs.
                   null => const SizedBox.shrink(),
                 },
