@@ -17,6 +17,8 @@ String? routeForPush(Map<String, String> data) => switch (data['type']) {
     final id? when id.isNotEmpty => AppRoutes.likeProfile(id),
     _ => AppRoutes.likes,
   },
+  // Answered above the private conversations.
+  'group_invited' => AppRoutes.groupInvitations,
   final String type when isNotificationPush(type) => AppRoutes.notifications,
   _ => null,
 };

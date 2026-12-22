@@ -13,6 +13,7 @@ void main() {
   final provider = groupPageControllerProvider('group-1');
 
   setUp(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
     groups = FakeGroupsRepository()..friends.addAll({'noe': 'Noé'});
     await groups.createGroup('Révisions', ['noe']);
     container = ProviderContainer(

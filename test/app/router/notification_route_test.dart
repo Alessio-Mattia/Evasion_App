@@ -38,7 +38,6 @@ void main() {
       NotificationKind.eventAccepted,
       NotificationKind.eventChanged,
       NotificationKind.eventHandedOver,
-      NotificationKind.groupInvited,
       NotificationKind.groupHandedOver,
     ]) {
       expect(
@@ -47,6 +46,15 @@ void main() {
         reason: kind.code,
       );
     }
+  });
+
+  test('an invitation to a group opens the private conversations', () {
+    expect(
+      routeForNotification(
+        notification(NotificationKind.groupInvited, groupId: 'g1'),
+      ),
+      AppRoutes.groupInvitations,
+    );
   });
 
   test('an event or a group gone, or left, leads nowhere', () {

@@ -855,6 +855,8 @@
   "@conversationNoMessage": {"description": "Preview of a conversation without any message."},
   "conversationCannotWrite": "Tu ne peux plus écrire à cette personne",
   "@conversationCannotWrite": {"description": "Preview of a conversation with someone no longer a friend."},
+  "conversationGone": "Tu ne fais plus partie de cette conversation.",
+  "@conversationGone": {"description": "In place of the composer, once removed from a group, or the group deleted."},
   "timeYesterday": "Hier",
   "@timeYesterday": {"description": "When something happened yesterday."},
   "unreadMessages": "{count, plural, =1{1 message non lu} other{{count} messages non lus}}",

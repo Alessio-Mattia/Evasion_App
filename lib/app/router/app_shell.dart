@@ -7,6 +7,8 @@ import 'package:evasion/core/push/push_messaging.dart';
 import 'package:evasion/features/auth/presentation/current_user.dart';
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/encounters/presentation/location_reporting.dart';
+import 'package:evasion/features/groups/presentation/group_page/group_page_controller.dart';
+import 'package:evasion/features/groups/presentation/groups_controller.dart';
 import 'package:evasion/features/notifications/presentation/notifications_controller.dart';
 import 'package:evasion/features/notifications/presentation/push_registration.dart';
 import 'package:evasion/features/settings/presentation/settings_controller.dart';
@@ -71,10 +73,16 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   /// A push with a notification kept in the app arrived without a banner:
-  /// the bell shows it.
+  /// the bell shows it, and the groups their invitation or new admin.
   void _refreshNotifications(Map<String, String> data) {
     final userId = ref.read(currentUserProvider)?.id;
     if (userId == null || !isNotificationPush(data['type'])) return;
+    if (data['type'] case 'group_invited' || 'group_handed_over') {
+      if (ref.exists(groupsControllerProvider)) {
+        unawaited(ref.read(groupsControllerProvider.notifier).refresh());
+      }
+      ref.invalidate(groupPageControllerProvider);
+    }
     unawaited(
       ref.read(notificationsControllerProvider(userId).notifier).refresh(),
     );

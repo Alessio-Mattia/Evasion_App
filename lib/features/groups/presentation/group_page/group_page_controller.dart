@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:evasion/core/errors/app_failure.dart';
 import 'package:evasion/features/groups/data/supabase_groups_repository.dart';
 import 'package:evasion/features/groups/domain/event.dart';
 import 'package:evasion/features/groups/domain/private_group.dart';
 import 'package:evasion/features/groups/presentation/groups_controller.dart';
+import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'group_page_controller.g.dart';
@@ -12,11 +15,18 @@ part 'group_page_controller.g.dart';
 typedef GroupPage = ({PrivateGroup group, List<EventMember> members});
 
 /// The page of the private group [groupId]. Fails with `NotFoundFailure`
-/// once the user is no longer in it.
+/// once the user is no longer in it. Loaded again when the app comes back
+/// to the front.
 @riverpod
 class GroupPageController extends _$GroupPageController {
   @override
-  Future<GroupPage> build(String groupId) => _load();
+  Future<GroupPage> build(String groupId) {
+    final lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(refresh()),
+    );
+    ref.onDispose(lifecycle.dispose);
+    return _load();
+  }
 
   Future<GroupPage> _load() async {
     final repository = ref.read(groupsRepositoryProvider);

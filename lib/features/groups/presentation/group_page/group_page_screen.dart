@@ -53,7 +53,7 @@ class _GroupPageScreenState extends ConsumerState<GroupPageScreen>
     final l10n = AppLocalizations.of(context);
     final provider = groupPageControllerProvider(widget.groupId);
     final page = ref.watch(provider);
-    final group = page.value?.group;
+    final group = page.error is NotFoundFailure ? null : page.value?.group;
     return Scaffold(
       appBar: AppBar(
         title: Text(group?.title ?? ''),
@@ -67,17 +67,15 @@ class _GroupPageScreenState extends ConsumerState<GroupPageScreen>
         ],
       ),
       body: switch (page) {
+        // Out of the group: what was shown no longer holds.
+        AsyncValue(error: NotFoundFailure()) => _Message(text: l10n.groupGone),
         AsyncValue(:final value?) => RefreshIndicator(
           onRefresh: ref.read(provider.notifier).refresh,
           child: _members(value),
         ),
         AsyncValue(:final error?) => _Message(
-          text: error is NotFoundFailure
-              ? l10n.groupGone
-              : failureMessage(context, error),
-          retry: error is NotFoundFailure
-              ? null
-              : () => ref.invalidate(provider),
+          text: failureMessage(context, error),
+          retry: () => ref.invalidate(provider),
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },

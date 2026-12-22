@@ -11,6 +11,10 @@ abstract final class AppRoutes {
     queryParameters: {crossingParameter: crossingId},
   ).toString();
   static const String messages = '/messages';
+  static const String tabParameter = 'tab';
+
+  /// The private tab of the messages, where the invitations to groups are.
+  static const String groupInvitations = '$messages?$tabParameter=private';
   static const String conversationIdParameter = 'conversationId';
 
   /// The conversation [conversationId], in the messages tab.
