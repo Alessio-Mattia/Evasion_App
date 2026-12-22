@@ -33,6 +33,24 @@ abstract final class AppRoutes {
   static String conversationProfile(String conversationId, String userId) =>
       '${conversation(conversationId)}/profile/$userId';
 
+  static const String groupIdParameter = 'groupId';
+
+  /// The page of the private group [groupId], opened from its chat.
+  static String groupPage(String conversationId, String groupId) =>
+      '${conversation(conversationId)}/group/$groupId';
+
+  /// Choosing friends to invite to the group [groupId], given the ids of
+  /// its members as `extra`. Pops the ids of those chosen.
+  static String groupInvite(String conversationId, String groupId) =>
+      '${groupPage(conversationId, groupId)}/invite';
+
+  /// The profile of [userId], a member of the group [groupId].
+  static String groupMemberProfile(
+    String conversationId,
+    String groupId,
+    String userId,
+  ) => '${groupPage(conversationId, groupId)}/profile/$userId';
+
   /// Connecting with someone met in person by QR code, over the tabs.
   static const String connect = '/connect';
 

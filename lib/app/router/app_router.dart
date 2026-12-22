@@ -25,6 +25,7 @@ import 'package:evasion/features/connections/presentation/likes/likes_screen.dar
 import 'package:evasion/features/encounters/presentation/crossing_note.dart';
 import 'package:evasion/features/encounters/presentation/crossings_screen.dart';
 import 'package:evasion/features/groups/presentation/create_group/create_group_screen.dart';
+import 'package:evasion/features/groups/presentation/group_page/group_page_screen.dart';
 import 'package:evasion/features/groups/presentation/groups_controller.dart';
 import 'package:evasion/features/groups/presentation/invitations/group_invitations.dart';
 import 'package:evasion/features/moderation/domain/report.dart';
@@ -309,6 +310,9 @@ GoRouter appRouter(Ref ref) {
                               friendId,
                             ),
                           ),
+                          onOpenGroup: (groupId) => context.push(
+                            AppRoutes.groupPage(conversationId, groupId),
+                          ),
                           onReport: (messageId) => showReportSheet(
                             context,
                             target: ReportTarget.message,
@@ -328,6 +332,70 @@ GoRouter appRouter(Ref ref) {
                           // The conversation is gone with the friendship.
                           afterBlock: AppRoutes.messages,
                         ),
+                      ),
+                      GoRoute(
+                        path: 'group/:${AppRoutes.groupIdParameter}',
+                        builder: (context, state) {
+                          final conversationId =
+                              state.pathParameters[AppRoutes
+                                  .conversationIdParameter]!;
+                          final groupId =
+                              state.pathParameters[AppRoutes.groupIdParameter]!;
+                          return switch (ref.read(currentUserProvider)) {
+                            final user? => GroupPageScreen(
+                              groupId: groupId,
+                              userId: user.id,
+                              onOpenProfile: (memberId) => context.push(
+                                AppRoutes.groupMemberProfile(
+                                  conversationId,
+                                  groupId,
+                                  memberId,
+                                ),
+                              ),
+                              onChooseFriends: (memberIds) =>
+                                  context.push<List<String>>(
+                                    AppRoutes.groupInvite(
+                                      conversationId,
+                                      groupId,
+                                    ),
+                                    extra: memberIds,
+                                  ),
+                              onChanged: () => refreshChats(ref, user.id),
+                              onLeft: () async {
+                                await refreshChats(ref, user.id);
+                                if (context.mounted) {
+                                  context.go(AppRoutes.messages);
+                                }
+                              },
+                            ),
+                            null => const SizedBox.shrink(),
+                          };
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'invite',
+                            builder: (context, state) => FriendsPickerScreen(
+                              initialIds: const [],
+                              hiddenIds:
+                                  state.extra as List<String>? ?? const [],
+                              onConnect: () => context.push(AppRoutes.connect),
+                            ),
+                          ),
+                          GoRoute(
+                            path: 'profile/:${AppRoutes.userIdParameter}',
+                            builder: (context, state) => otherProfileScreen(
+                              context,
+                              ref,
+                              state.pathParameters[AppRoutes.userIdParameter]!,
+                              afterBlock: AppRoutes.groupPage(
+                                state.pathParameters[AppRoutes
+                                    .conversationIdParameter]!,
+                                state.pathParameters[AppRoutes
+                                    .groupIdParameter]!,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

@@ -85,3 +85,20 @@ PrivateGroup? privateGroupFromRow(Map<String, dynamic> row) {
     conversationId: row['conversation_id'] as String?,
   );
 }
+
+/// Who becomes the admin when the admin [me] leaves, among [members]: like
+/// the server, the member who arrived first, invitations aside. Null when
+/// nobody is left, and the group is then deleted.
+EventMember? nextAdminOf(List<EventMember> members, String me) {
+  final others = [
+    for (final member in members)
+      if (member.userId != me && member.status == MembershipStatus.accepted)
+        member,
+  ];
+  if (others.isEmpty) return null;
+  others.sort((a, b) {
+    final byArrival = a.joinedAt.compareTo(b.joinedAt);
+    return byArrival != 0 ? byArrival : a.userId.compareTo(b.userId);
+  });
+  return others.first;
+}
