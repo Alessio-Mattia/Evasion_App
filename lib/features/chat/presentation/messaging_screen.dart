@@ -5,6 +5,7 @@ import 'package:evasion/features/chat/domain/conversation.dart';
 import 'package:evasion/features/chat/presentation/conversation_tile.dart';
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
 import 'package:evasion/features/chat/presentation/messages_empty.dart';
+import 'package:evasion/features/chat/presentation/messages_tab_buttons.dart';
 import 'package:evasion/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,10 +15,25 @@ import 'package:go_router/go_router.dart';
 /// and the chats of the user's events, in two separate tabs so that a public
 /// event's chat is never taken for a private one.
 class MessagingScreen extends ConsumerWidget {
-  const MessagingScreen({required this.userId, super.key});
+  const MessagingScreen({
+    required this.userId,
+    this.privateHeader,
+    this.onNewGroup,
+    this.onRefresh,
+    super.key,
+  });
 
   /// Provided by the router, so that this feature does not depend on auth.
   final String userId;
+
+  /// Above the private conversations, such as the invitations to groups.
+  final Widget? privateHeader;
+
+  /// Creates a private group: a round button on the private tab.
+  final VoidCallback? onNewGroup;
+
+  /// Loads again, on a pull, what the router added.
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,17 +64,23 @@ class MessagingScreen extends ConsumerWidget {
           ],
           bottom: TabBar(
             tabs: [
-              _CountedTab(
-                label: l10n.messagesTabPrivate,
-                count: unread.private,
-              ),
-              _CountedTab(label: l10n.messagesTabEvents, count: unread.events),
+              CountedTab(label: l10n.messagesTabPrivate, count: unread.private),
+              CountedTab(label: l10n.messagesTabEvents, count: unread.events),
             ],
           ),
         ),
+        floatingActionButton: switch (onNewGroup) {
+          final onNewGroup? => NewGroupButton(onPressed: onNewGroup),
+          null => null,
+        },
         body: TabBarView(
           children: [
-            _ConversationList(userId: userId, events: false),
+            _ConversationList(
+              userId: userId,
+              events: false,
+              header: privateHeader,
+              onRefresh: onRefresh,
+            ),
             _ConversationList(userId: userId, events: true),
           ],
         ),
@@ -67,40 +89,19 @@ class MessagingScreen extends ConsumerWidget {
   }
 }
 
-/// A tab and its unread messages, if any.
-class _CountedTab extends StatelessWidget {
-  const _CountedTab({required this.label, required this.count});
-
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tab(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          Text(label),
-          if (count > 0)
-            Semantics(
-              label: AppLocalizations.of(context).unreadMessages(count),
-              child: ExcludeSemantics(
-                child: Badge(label: Text(count > 99 ? '99+' : '$count')),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The private conversations, or the chats of events.
 class _ConversationList extends ConsumerWidget {
-  const _ConversationList({required this.userId, required this.events});
+  const _ConversationList({
+    required this.userId,
+    required this.events,
+    this.header,
+    this.onRefresh,
+  });
 
   final String userId;
   final bool events;
+  final Widget? header;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -126,7 +127,9 @@ class _ConversationList extends ConsumerWidget {
                 ) =>
           const Center(child: CircularProgressIndicator()),
         final conversations => RefreshIndicator(
-          onRefresh: controller.refresh,
+          onRefresh: () async {
+            await Future.wait([controller.refresh(), ?onRefresh?.call()]);
+          },
           child: _list(conversations, blocked.value ?? const {}),
         ),
       },
@@ -143,13 +146,24 @@ class _ConversationList extends ConsumerWidget {
 
   Widget _list(List<ConversationSummary> conversations, Set<String> blocked) {
     if (conversations.isEmpty) {
-      return events ? const EventChatsEmpty() : const PrivateChatsEmpty();
+      if (events) return const EventChatsEmpty();
+      return switch (header) {
+        final header? => Column(
+          children: [
+            header,
+            const Expanded(child: PrivateChatsEmpty()),
+          ],
+        ),
+        null => const PrivateChatsEmpty(),
+      };
     }
+    final shift = header == null ? 0 : 1;
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: conversations.length,
+      itemCount: conversations.length + shift,
       itemBuilder: (context, index) {
-        final conversation = conversations[index];
+        if (index < shift) return header;
+        final conversation = conversations[index - shift];
         return ConversationTile(
           conversation: conversation,
           blocked: blocked,

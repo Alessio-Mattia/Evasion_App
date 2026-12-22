@@ -30,6 +30,7 @@ void main() {
     messages = FakeMessagesRepository();
     messages.groupChats['chat-1'] = 'Coloc';
     groups = FakeGroupsRepository()
+      ..titles['group-chat-1'] = 'Coloc'
       ..members['group-chat-1'] = [
         member(messages.me, 'Moi'),
         member('lea', 'Léa'),

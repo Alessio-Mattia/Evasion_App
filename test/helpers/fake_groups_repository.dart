@@ -22,6 +22,9 @@ class FakeGroupsRepository implements GroupsRepository {
   final Map<String, String> titles = {};
   final Map<String, List<EventMember>> members = {};
 
+  /// The groups with someone the user blocked.
+  final Set<String> withBlockedMember = {};
+
   /// Set to make the next calls fail.
   AppFailure? failure;
 
@@ -152,6 +155,7 @@ class FakeGroupsRepository implements GroupsRepository {
             myRole: mine.role,
             myStatus: mine.status,
             since: mine.joinedAt,
+            hasBlockedMember: withBlockedMember.contains(id),
             conversationId: mine.status == MembershipStatus.accepted
                 ? chatOf(id)
                 : null,
