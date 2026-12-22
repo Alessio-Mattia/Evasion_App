@@ -14,6 +14,9 @@ String? routeForNotification(AppNotification notification) =>
         null => null,
       },
       NotificationKind.eventRemoved || NotificationKind.groupRemoved => null,
+      // Answered above the private conversations.
+      NotificationKind.groupInvited when notification.groupId != null =>
+        AppRoutes.groupInvitations,
       final kind when kind.isAboutEvent || kind.isAboutPrivateGroup =>
         notification.groupId == null ? null : AppRoutes.messages,
       _ => null,

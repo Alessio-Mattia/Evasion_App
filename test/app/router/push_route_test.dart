@@ -49,7 +49,6 @@ void main() {
       'event_cancelled',
       'event_handed_over',
       'event_taken_down',
-      'group_invited',
       'group_handed_over',
       'post_taken_down',
     ]) {
@@ -59,6 +58,13 @@ void main() {
         reason: type,
       );
     }
+  });
+
+  test('an invitation to a group opens the private conversations', () {
+    expect(
+      routeForPush({'type': 'group_invited', 'group_id': 'g1'}),
+      AppRoutes.groupInvitations,
+    );
   });
 
   test('only the pushes kept as notifications change them', () {

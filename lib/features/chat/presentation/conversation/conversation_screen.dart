@@ -7,6 +7,7 @@ import 'package:evasion/features/chat/presentation/conversation/chat_authors.dar
 import 'package:evasion/features/chat/presentation/conversation/composer.dart';
 import 'package:evasion/features/chat/presentation/conversation/conversation_controller.dart';
 import 'package:evasion/features/chat/presentation/conversation/conversation_header.dart';
+import 'package:evasion/features/chat/presentation/conversation/conversation_listing.dart';
 import 'package:evasion/features/chat/presentation/conversation/message_actions_bar.dart';
 import 'package:evasion/features/chat/presentation/conversation/message_list.dart';
 import 'package:evasion/features/chat/presentation/conversations_controller.dart';
@@ -52,7 +53,8 @@ class ConversationScreen extends ConsumerStatefulWidget {
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
 
-class _ConversationScreenState extends ConsumerState<ConversationScreen> {
+class _ConversationScreenState extends ConsumerState<ConversationScreen>
+    with ConversationListing {
   /// Who signs the messages, once known to be a group's or an event's chat.
   ChatAuthors? _authors;
 
@@ -83,6 +85,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         (_, _) => _seeAuthors(),
         fireImmediately: true,
       );
+    checkListing();
   }
 
   /// Loads the names of the members the first time, and again when someone
@@ -121,9 +124,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final summary = ref
+    final listed = ref
         .watch(conversationsControllerProvider(widget.userId))
-        .value
+        .value;
+    final summary = listed
         ?.where((conversation) => conversation.id == widget.conversationId)
         .firstOrNull;
     final party = summary?.party;
@@ -191,8 +195,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 _ => const Center(child: CircularProgressIndicator()),
               },
             ),
-            if (summary == null || summary.canWrite)
-              Composer(onSend: controller.send)
+            // No longer among the user's conversations.
+            if (listingChecked && listed != null && summary == null)
+              ClosedComposer(l10n.conversationGone)
+            else if (summary == null || summary.canWrite)
+              Composer(onSend: send)
             else
               ClosedComposer(l10n.conversationCannotWrite),
           ],

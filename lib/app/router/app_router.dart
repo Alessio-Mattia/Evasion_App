@@ -219,7 +219,9 @@ GoRouter appRouter(Ref ref) {
                 builder: (context, state) => switch (ref.read(
                   currentUserProvider,
                 )) {
+                  // Opened anew on the private tab when a link asks for it.
                   final user? => MessagingScreen(
+                    key: ValueKey(state.uri.query),
                     userId: user.id,
                     privateHeader: GroupInvitations(
                       onAccepted: (conversationId) =>
