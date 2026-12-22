@@ -15,6 +15,7 @@ class FriendsPickerScreen extends ConsumerStatefulWidget {
   const FriendsPickerScreen({
     required this.initialIds,
     required this.onConnect,
+    this.hiddenIds = const [],
     super.key,
   });
 
@@ -23,6 +24,9 @@ class FriendsPickerScreen extends ConsumerStatefulWidget {
 
   /// Opens the QR code screen, to make friends.
   final VoidCallback onConnect;
+
+  /// The friends left out, such as those already in a group.
+  final List<String> hiddenIds;
 
   @override
   ConsumerState<FriendsPickerScreen> createState() =>
@@ -40,6 +44,12 @@ class _FriendsPickerScreenState extends ConsumerState<FriendsPickerScreen> {
       if (_chosen.contains(friend.userId)) friend.userId,
   ];
 
+  /// The friends who can be chosen: all but those hidden.
+  List<Friend> _shownOf(List<Friend> friends) => [
+    for (final friend in friends)
+      if (!widget.hiddenIds.contains(friend.userId)) friend,
+  ];
+
   void _toggle(String friendId) => setState(() {
     if (!_chosen.remove(friendId)) _chosen.add(friendId);
   });
@@ -48,11 +58,11 @@ class _FriendsPickerScreenState extends ConsumerState<FriendsPickerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final friends = ref.watch(friendsControllerProvider);
-    final chosen = _chosenAmong(friends.value ?? const []);
+    final chosen = _chosenAmong(_shownOf(friends.value ?? const []));
     return Scaffold(
       appBar: AppBar(title: Text(l10n.friendsPickerTitle)),
       body: switch (friends) {
-        AsyncValue(:final value?) => _list(value),
+        AsyncValue(:final value?) => _list(_shownOf(value)),
         AsyncValue(:final error?) => FriendsMessage(
           text: failureMessage(context, error),
           action: FilledButton(
@@ -78,6 +88,9 @@ class _FriendsPickerScreenState extends ConsumerState<FriendsPickerScreen> {
 
   Widget _list(List<Friend> friends) {
     final l10n = AppLocalizations.of(context);
+    if (friends.isEmpty && widget.hiddenIds.isNotEmpty) {
+      return FriendsMessage(text: l10n.friendsPickerNoneLeft);
+    }
     if (friends.isEmpty) {
       return FriendsMessage(
         text: l10n.friendsEmpty,

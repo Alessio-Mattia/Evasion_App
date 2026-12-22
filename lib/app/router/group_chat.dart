@@ -24,3 +24,12 @@ Future<void> openGroupChat(
         : AppRoutes.conversation(conversationId),
   );
 }
+
+/// Loads the conversations again, once a group changed: its name, or the
+/// user left it.
+Future<void> refreshChats(Ref ref, String userId) async {
+  final conversations = conversationsControllerProvider(userId);
+  if (ref.exists(conversations)) {
+    await ref.read(conversations.notifier).refresh();
+  }
+}

@@ -24,6 +24,7 @@ class ConversationScreen extends ConsumerStatefulWidget {
     required this.conversationId,
     this.loadMembers,
     this.onOpenProfile,
+    this.onOpenGroup,
     this.onReport,
     super.key,
   });
@@ -38,6 +39,10 @@ class ConversationScreen extends ConsumerStatefulWidget {
 
   /// Opens the profile of the friend of a private conversation.
   final ValueChanged<String>? onOpenProfile;
+
+  /// Provided by the router, which knows the groups: opens the page of the
+  /// private group of this chat.
+  final ValueChanged<String>? onOpenGroup;
 
   /// Provided by the router, which knows the moderation: reports a message
   /// of someone else. True once the report is sent.
@@ -154,6 +159,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     FriendParty(:final friendId)
                         when widget.onOpenProfile != null =>
                       () => widget.onOpenProfile!(friendId),
+                    GroupParty(:final groupId)
+                        when widget.onOpenGroup != null =>
+                      () => widget.onOpenGroup!(groupId),
                     _ => null,
                   },
                 ),

@@ -68,4 +68,41 @@ void main() {
     // An emoji is one code point, though two UTF-16 units.
     expect(isValidGroupTitle('😀' * max), isTrue);
   });
+
+  group('the next admin', () {
+    EventMember member(
+      String id,
+      int day, {
+      MembershipStatus status = MembershipStatus.accepted,
+    }) => EventMember(
+      userId: id,
+      displayName: id,
+      role: GroupRole.member,
+      status: status,
+      joinedAt: DateTime.utc(2026, 12, day),
+    );
+
+    test('is the member who arrived first, invitations aside', () {
+      final members = [
+        member('me', 1).copyWith(role: GroupRole.organizer),
+        member('zoe', 2, status: MembershipStatus.pending),
+        member('sam', 4),
+        member('noe', 3),
+      ];
+      expect(nextAdminOf(members, 'me')?.userId, 'noe');
+    });
+
+    test('on the same arrival, goes by id like the server', () {
+      final members = [member('me', 1), member('sam', 2), member('lea', 2)];
+      expect(nextAdminOf(members, 'me')?.userId, 'lea');
+    });
+
+    test('is nobody when only invitations are left', () {
+      final members = [
+        member('me', 1),
+        member('zoe', 2, status: MembershipStatus.pending),
+      ];
+      expect(nextAdminOf(members, 'me'), isNull);
+    });
+  });
 }
